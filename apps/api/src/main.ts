@@ -12,7 +12,7 @@ import { loadConfig } from "@webhook-gateway/config"
 import { makeProviderRegistry, SecretStore } from "@webhook-gateway/core"
 import { checkSchemaReady } from "@webhook-gateway/db"
 import { makeResendAdapter } from "@webhook-gateway/provider-resend"
-import { envSecretStoreLayer, fileSecretStoreLayer } from "@webhook-gateway/security"
+import { envSecretStoreLayer, fileSecretStoreLayer, SECRET_REFS } from "@webhook-gateway/security"
 import { makeManagementApp } from "./management-app.ts"
 import { makeIngressHandler } from "./ingress.ts"
 import { makeIngressLayer } from "./live.ts"
@@ -20,7 +20,7 @@ import { makePublicApp } from "./public-app.ts"
 import { startListeners } from "./server.ts"
 import type { CheckStatus } from "./types.ts"
 
-const MANAGEMENT_TOKEN_REF = "management/api-token"
+const MANAGEMENT_TOKEN_REF = SECRET_REFS.managementToken
 
 const fail = (message: string): never => {
 	console.error(JSON.stringify({ level: "error", msg: message }))

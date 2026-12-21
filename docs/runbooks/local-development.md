@@ -42,11 +42,13 @@ Secrets are never printed or stored in the database.
 
 ## Required secrets
 
-| Variable                          | Purpose                                                                                                                             |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `SECRET_PAYLOADS_ENCRYPTION_KEYS` | `k1:<base64 32 bytes>` (`echo "k1:$(openssl rand -base64 32)"`); new key first during rotation. The API refuses to start without it |
-| `SECRET_MANAGEMENT_API_TOKEN`     | Bearer token for the management listener                                                                                            |
-| `SECRET_<REF>`                    | One per source signing secret, as printed by `gw:bootstrap`                                                                         |
+| Variable                          | Purpose                                                                                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SECRET_PAYLOADS_ENCRYPTION_KEYS` | `k1:<base64 32 bytes>` (`echo "k1:$(openssl rand -base64 32)"`); new key first during rotation. The API refuses to start without it        |
+| `SECRET_MANAGEMENT_API_TOKEN`     | Bearer token for the management listener                                                                                                   |
+| `SECRET_<REF>`                    | One per source signing secret, as printed by `gw:bootstrap`                                                                                |
+| `SECRET_GATEWAY_CORRELATION_KEY`  | base64 of 32 random bytes (`openssl rand -base64 32`): HMAC key for send-intent correlation tokens; the worker refuses to start without it |
+| `SECRET_<SUBSCRIPTION REF>`       | Outbound signing secret per subscription (`whsec_…`)                                                                                       |
 
 ## Database migrations
 
@@ -70,6 +72,19 @@ curl -s -X POST -H "authorization: Bearer $SECRET_MANAGEMENT_API_TOKEN" -H 'cont
 ```
 
 Public readiness needs PostgreSQL (with a current schema) and a writable payload directory. Redis being down is reported under `degraded` but does not make ingress unready: accepted work is durable in PostgreSQL.
+
+## Worker
+
+`bun run --cwd apps/worker start` (or `bun run dev`) runs four loops against PostgreSQL and Redis:
+
+| Loop     | What it does                                                                                                                                                                                               |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Relay    | Claims due work rows (`FOR UPDATE SKIP LOCKED`) and offers `{workId, dispatchVersion}` to Redis. Rows already published get a new dispatch version when re-offered, so lost Redis entries never block work |
+| Routing  | Decrypts and re-normalizes the event, resolves ownership, writes grants, then deliveries plus one work row each, in one transaction. Unknown owners are retried for 15 minutes, then marked `unresolved`   |
+| Delivery | Claims with a lease (committed before HTTP), signs (Standard Webhooks), sends, then records the outcome and schedules retries in PostgreSQL                                                                |
+| Recovery | Expired leases become `uncertain` attempts, then retry or dead-letter. Logs a `stalled_work` alert when the oldest due work is older than 10 minutes                                                       |
+
+SIGTERM stops taking work and lets in-flight requests commit, which is bounded by the HTTP timeout.
 
 ## Fixtures
 

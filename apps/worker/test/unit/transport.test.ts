@@ -11,7 +11,7 @@ import { Webhook } from "standardwebhooks"
 import { serializeEnvelope } from "@webhook-gateway/contracts"
 import type { TransportResult } from "@webhook-gateway/core"
 import { generateSigningSecret, signDelivery, SigningError } from "@webhook-gateway/security"
-import { sendWebhook } from "../src/delivery/transport.ts"
+import { sendWebhook } from "../../src/delivery/transport.ts"
 
 const secret = generateSigningSecret()
 const nextSecret = generateSigningSecret()
