@@ -65,3 +65,33 @@ test("signed malformed events are isolated from legitimate conversation IDs", as
 		}),
 	)
 })
+
+for (const type of ["voice_removal_notice", "voice_removal_notice_withdrawn", "voice_removed"]) {
+	test(type + " uses only its own voice binding, preserves retry identity and separates subsequent notices", async () => {
+		const fixture = (time: number) =>
+			JSON.stringify({
+				type,
+				event_timestamp: time,
+				data: {
+					voice_id: "voice_123",
+					...(type === "voice_removal_notice" ? { future_removal_timestamp: now + 86400 } : {}),
+					...(type === "voice_removal_notice_withdrawn" ? {} : { suggested_voices: [["https://example.test/other", "Alternative"]] }),
+				},
+			})
+		const first = await verify(fixture(now))
+		const normalized = await Effect.runPromise(adapter.normalize(first, source))
+		expect(normalized).toMatchObject({
+			_tag: "Normalized",
+			event: {
+				eventType: "com.elevenlabs." + type,
+				subject: "voices/voice_123",
+				family: "voice",
+				hints: [{ kind: "provider_resource", resourceKind: "voice", externalId: "voice_123" }],
+			},
+		})
+		expect((await verify(fixture(now))).externalKey).toBe(first.externalKey)
+		expect((await verify(fixture(now + 1))).externalKey).not.toBe(first.externalKey)
+		const invalid = await verify(fixture(now).replace("voice_id", "agent_id"))
+		expect((await Effect.runPromise(adapter.normalize(invalid, source)))._tag).toBe("Quarantined")
+	})
+}
