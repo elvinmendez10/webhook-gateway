@@ -49,8 +49,16 @@ const correlationKey = Buffer.from((await requiredSecret(SECRET_REFS.correlation
 if (correlationKey.byteLength < 32) fail("gateway correlation key must be base64 of at least 32 bytes")
 const issuer = await Effect.runPromise(makeTokenIssuer(correlationKey))
 
-const sql = new SQL(Redacted.value(config.databaseUrl), { max: 20, idleTimeout: 30 })
+const sql = new SQL(Redacted.value(config.databaseUrl), { max: 20, idleTimeout: 30, connectionTimeout: 3 })
+let lastHeartbeat = 0
 const deps = {
+	onRelaySuccess: () => {
+		if (!process.env.WORKER_HEARTBEAT_PATH || Date.now() - lastHeartbeat < 5000) return
+		lastHeartbeat = Date.now()
+		void Bun.write(process.env.WORKER_HEARTBEAT_PATH, String(lastHeartbeat)).catch(() =>
+			log(JSON.stringify({ level: "warn", msg: "heartbeat write failed" })),
+		)
+	},
 	db: drizzle({ client: sql }),
 	payloads: makePayloadStore({ keys: payloadKeys, directory: config.payloadDirectory }),
 	registry: makeProviderRegistry([
@@ -120,6 +128,9 @@ const sweep = setInterval(
 	6 * 60 * 60_000,
 )
 let stopping = false
+fiber.addObserver(() => {
+	if (!stopping) fail("worker exited unexpectedly")
+})
 const shutdown = async (signal: string) => {
 	if (stopping) return
 	stopping = true

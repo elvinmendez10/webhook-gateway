@@ -122,6 +122,33 @@ const validate = (
 		redis = url("REDIS_URL", runtimeEnv === "production" ? ["rediss:"] : ["redis:", "rediss:"])
 	}
 
+	if (runtimeEnv === "production") {
+		if (
+			database &&
+			(database.searchParams.getAll("sslmode").join(",") !== "verify-full" ||
+				database.searchParams.has("ssl") ||
+				database.searchParams.has("tls"))
+		)
+			problem("DATABASE_URL", "production requires sslmode=verify-full without conflicting TLS options")
+		const placeholder = /^(?:replace[-_]|change[-_]?me|dev[-_]|test[-_]|ci-only|password$|<)/i
+		for (const [key, connection] of [
+			["DATABASE_URL", database],
+			["REDIS_URL", redis],
+		] as const) {
+			if (!connection) continue
+			if (
+				["localhost", "127.0.0.1", "[::1]", "0.0.0.0"].includes(connection.hostname) ||
+				!connection.password ||
+				placeholder.test(connection.password)
+			)
+				problem(key, "production requires a dedicated remote service with non-example credentials")
+		}
+		for (const key of Object.keys(env).filter((k) => k.startsWith("SECRET_") && k !== "SECRET_STORE")) {
+			if (placeholder.test(read(key) ?? "")) problem(key, "replace example credentials before deployment")
+		}
+		if (role === "api" && (read("SECRET_MANAGEMENT_API_TOKEN") ?? "").split(/\s+/).some((value) => value.length < 32))
+			problem("SECRET_MANAGEMENT_API_TOKEN", "production requires management tokens of at least 32 characters")
+	}
 	const queuePrefix = required("QUEUE_PREFIX") ?? ""
 	if (queuePrefix && !/^[a-z0-9][a-z0-9:-]{2,62}$/.test(queuePrefix)) problem("QUEUE_PREFIX", "must be 3-63 chars of a-z, 0-9, '-' or ':'")
 	else if (queuePrefix && !queuePrefix.endsWith(QUEUE_SUFFIX[runtimeEnv]))
