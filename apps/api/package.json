@@ -19,6 +19,7 @@
 		"@webhook-gateway/contracts": "workspace:*",
 		"@webhook-gateway/core": "workspace:*",
 		"@webhook-gateway/db": "workspace:*",
+		"@webhook-gateway/provider-elevenlabs": "workspace:*",
 		"@webhook-gateway/provider-resend": "workspace:*",
 		"@webhook-gateway/security": "workspace:*",
 		"drizzle-orm": "1.0.0-rc.6",

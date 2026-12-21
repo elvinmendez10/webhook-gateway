@@ -219,7 +219,7 @@ describe("WG-023 recovery", () => {
 			await sql`select o.id from outbox o join deliveries d on d.id = o.entity_id where o.kind = 'deliver' and d.event_id = ${b34.eventId} and o.completed_at is null`
 		const b3 = await run(claimDelivery(db, { workId: deliveryWork[0].id, now: new Date(), leaseMs: 300 }))
 		const b4 = await run(claimDelivery(db, { workId: deliveryWork[1].id, now: new Date(), leaseMs: 300 }))
-		if (b3._tag !== "Claimed" || b4._tag !== "Claimed") throw new Error("expected claims")
+		if (b3._tag !== "Claimed" || b4._tag !== "Claimed" || b4.body === null) throw new Error("expected claims")
 		await run(
 			send({
 				url: b4.url,

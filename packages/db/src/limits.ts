@@ -131,6 +131,7 @@ export type BreakerSignal = "success" | "failure" | "neutral"
  * not trip the breaker. Any other response proves the destination is reachable.
  */
 export const breakerSignalFor = (result: TransportResult): BreakerSignal => {
+	if (result._tag === "LocalError") return "neutral"
 	if (result._tag !== "Response") return "failure"
 	if (result.status >= 500) return "failure"
 	if (result.status === 429) return "neutral"

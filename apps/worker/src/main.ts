@@ -8,7 +8,8 @@ import { drizzle } from "drizzle-orm/bun-sql/postgres"
 import { Cause, Duration, Effect, Fiber, Redacted } from "effect"
 import { loadConfig } from "@webhook-gateway/config"
 import { makeProviderRegistry, makeTokenIssuer, SecretStore } from "@webhook-gateway/core"
-import { importPayloadKeys, makePayloadStore } from "@webhook-gateway/db"
+import { cleanupOrphanPayloads, importPayloadKeys, makePayloadStore } from "@webhook-gateway/db"
+import { makeElevenLabsAdapter } from "@webhook-gateway/provider-elevenlabs"
 import { makeResendAdapter } from "@webhook-gateway/provider-resend"
 import { queueLayer } from "@webhook-gateway/queue"
 import { envSecretStoreLayer, fileSecretStoreLayer, SECRET_REFS } from "@webhook-gateway/security"
@@ -52,7 +53,10 @@ const sql = new SQL(Redacted.value(config.databaseUrl), { max: 20, idleTimeout: 
 const deps = {
 	db: drizzle({ client: sql }),
 	payloads: makePayloadStore({ keys: payloadKeys, directory: config.payloadDirectory }),
-	registry: makeProviderRegistry([makeResendAdapter({ maxBodyBytes: config.limits.resendMaxBodyBytes })]),
+	registry: makeProviderRegistry([
+		makeResendAdapter({ maxBodyBytes: config.limits.resendMaxBodyBytes }),
+		makeElevenLabsAdapter({ maxBodyBytes: config.limits.elevenlabsMaxBodyBytes }),
+	]),
 	issuer,
 	signingSecrets: resolve,
 	send: (request: Parameters<typeof sendWebhook>[0]) => sendWebhook(request, { timeout: Duration.millis(config.delivery.timeoutMs) }),
@@ -79,10 +83,47 @@ const fiber = Effect.runFork(
 	),
 )
 
+// A crash between file creation and commit can strand ciphertext. Recheck all live references
+// before deletion. Each database must have its own payload directory.
+let sweeping = false
+const sweep = setInterval(
+	async () => {
+		if (sweeping) return
+		sweeping = true
+		try {
+			// Skip known live files in memory so a sweep does not scan every table once per recording.
+			const live = new Set(
+				(
+					await sql`select payload_ref as ref from events where payload_ref is not null
+ union all select restricted_payload_ref from event_conflicts where restricted_payload_ref is not null
+ union all select body_ref from deliveries where body_ref is not null`
+				).map((row: { ref: string }) => row.ref),
+			)
+			await cleanupOrphanPayloads({
+				directory: config.payloadDirectory,
+				graceMs: 24 * 60 * 60_000,
+				now: new Date(),
+				isReferenced: async (ref) => {
+					if (live.has(ref)) return true
+					const [row] = await sql`select exists(select 1 from events where payload_ref=${ref})
+ or exists(select 1 from event_conflicts where restricted_payload_ref=${ref})
+ or exists(select 1 from deliveries where body_ref=${ref}) as retained`
+					return row?.retained !== false
+				},
+			})
+		} catch {
+			log(JSON.stringify({ level: "warn", msg: "payload cleanup failed" }))
+		} finally {
+			sweeping = false
+		}
+	},
+	6 * 60 * 60_000,
+)
 let stopping = false
 const shutdown = async (signal: string) => {
 	if (stopping) return
 	stopping = true
+	clearInterval(sweep)
 	log(JSON.stringify({ level: "info", msg: "worker shutting down", signal }))
 	const grace = setTimeout(() => fail("shutdown grace period exceeded; leases will be recovered on restart"), config.delivery.leaseMs)
 	await Effect.runPromise(Fiber.interrupt(fiber))

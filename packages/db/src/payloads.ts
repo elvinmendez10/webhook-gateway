@@ -154,7 +154,7 @@ export const makePayloadStore = (options: PayloadStoreOptions): PayloadStore["Se
 			Effect.tryPromise({
 				try: async (): Promise<StoredPayload> => {
 					const ciphertext = await encryptPayload(bytes, context.scope, current)
-					if (bytes.byteLength <= inlineMax) return { _tag: "Inline", ciphertext }
+					if (!context.forceFile && bytes.byteLength <= inlineMax) return { _tag: "Inline", ciphertext }
 					await mkdir(directory, { recursive: true, mode: 0o700 })
 					const fs = await statfs(directory)
 					if (fs.bavail * fs.bsize - ciphertext.byteLength < (options.minFreeBytes ?? 512 * 1024 * 1024)) throw new Error("disk budget")
@@ -164,6 +164,10 @@ export const makePayloadStore = (options: PayloadStoreOptions): PayloadStore["Se
 					return { _tag: "File", ref }
 				},
 				catch: () => new StorageUnavailable({ operation: "payload_put" }),
+			}),
+		discardUncommitted: (ref) =>
+			Effect.promise(async () => {
+				if (FILE_REF.test(ref)) await rm(pathFor(directory, ref), { force: true }).catch(() => undefined)
 			}),
 		get: (stored, context) =>
 			Effect.gen(function* () {
@@ -202,14 +206,15 @@ export const cleanupOrphanPayloads = async (options: {
 	let deleted = 0
 	let kept = 0
 	for (const a of await readdir(directory).catch(() => [])) {
-		if (a.length !== 2) continue
+		if (!/^[a-f0-9]{2}$/.test(a)) continue
 		for (const b of await readdir(join(directory, a)).catch(() => [])) {
 			for (const file of await readdir(join(directory, a, b)).catch(() => [])) {
 				const ref = file.replace(/\.bin$/, "")
 				const path = join(directory, a, b, file)
+				if (!FILE_REF.test(ref) || path !== pathFor(directory, ref)) continue
 				const info = await stat(path).catch(() => undefined)
 				const old = info !== undefined && options.now.getTime() - info.mtimeMs > options.graceMs
-				if (FILE_REF.test(ref) && old && !(await options.isReferenced(ref))) {
+				if (old && !(await options.isReferenced(ref))) {
 					await rm(path, { force: true })
 					deleted++
 				} else kept++

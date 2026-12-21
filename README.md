@@ -1,6 +1,6 @@
 # Webhook Gateway
 
-A self-hosted, provider-agnostic webhook gateway. It verifies, durably stores and fans out Resend (and later ElevenLabs) events to authorized apps, so many apps can share one provider webhook endpoint.
+A self-hosted, provider-agnostic webhook gateway. It verifies, durably stores and fans out Resend and ElevenLabs events to authorized apps, so many apps can share one provider webhook endpoint.
 
 - **Spec:** Linear project [Webhook Gateway (P-AIR-47)](https://linear.app/airobotix/project/webhook-gateway-872fa1465a93), v1.0 by Angel Lopez.
 - **Execution plan:** [`docs/plans/2026-12-21-feat-resend-webhook-gateway-plan.md`](docs/plans/2026-12-21-feat-resend-webhook-gateway-plan.md)
@@ -29,11 +29,19 @@ packages/
   consumer/             receiving SDK (WG-030)
   testing/              signed provider fixtures
   providers/resend/     verify (WG-014), normalize (WG-015), correlation tags, ProviderAdapter
-  providers/elevenlabs/ (WG-017/018)
+  providers/elevenlabs/ signature verification, call events and encrypted deliveries (WG-017/018)
 infra/compose.yaml      local PostgreSQL + Redis (WG-002)
 ```
 
 Dependencies point toward `contracts` and `core`. `core` imports no framework, storage or provider SDK.
+
+## ElevenLabs Agents
+
+Point the [post-call webhook](https://elevenlabs.io/docs/eleven-agents/workflows/post-call-webhooks) at `POST /hooks/elevenlabs/<sourcePublicId>`. Configure the source with its webhook signing secret and bind the provider account’s agent or conversation ID to the owning app. Conflicting or absent bindings quarantine the event. Wildcard subscriptions alone grant no access.
+
+The gateway verifies `ElevenLabs-Signature` over the original bytes within a 30-minute window. The source, event type and conversation ID identify each event. Audio, transcription and initiation failure therefore have separate identities. Changed bytes under an existing identity are recorded as a conflict.
+
+`ELEVENLABS_MAX_BODY_BYTES` defaults to 64 MiB, including base64 overhead. Match proxy limits to the configured cap. The API and workers need access to the same durable payload directory and encryption keys. Each authorized delivery uses an encrypted file, including for retries and replay. Dedicate one payload directory per database. Every six hours the worker removes files older than 24 hours only after checking event, conflict and delivery references.
 
 ## Commands
 

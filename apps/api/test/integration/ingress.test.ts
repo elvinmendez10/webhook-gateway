@@ -4,8 +4,10 @@
  * nothing downstream is contacted during ingress; logs contain neither payload nor secrets.
  * Also WG-008: a URL of one provider cannot authenticate a source of another provider.
  */
+import { createHmac } from "node:crypto"
+import { makeElevenLabsAdapter } from "@webhook-gateway/provider-elevenlabs"
 import { SQL } from "bun"
-import { mkdtemp, rm } from "node:fs/promises"
+import { mkdtemp, rm, readdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
@@ -33,13 +35,13 @@ const payloadKey = `k1:${Buffer.from(crypto.getRandomValues(new Uint8Array(32)))
 
 /** A second provider that would accept anything: proves a resend source is never reachable through it. */
 const permissiveOther: ProviderAdapter<SecretStore> = {
-	provider: "elevenlabs" as ProviderName,
+	provider: "permissive" as ProviderName,
 	maxBodyBytes: 1024 * 1024,
 	verify: (request) => Effect.succeed({ externalKey: "x" as ExternalKey, signedAt: undefined, body: request.body }),
 	normalize: () => Effect.die("must not be reached"),
 	ownershipHints: () => [],
 }
-const adapters = [makeResendAdapter(), permissiveOther]
+const adapters = [makeResendAdapter(), makeElevenLabsAdapter(), permissiveOther]
 const registry = makeProviderRegistry(adapters)
 
 let fresh: Awaited<ReturnType<typeof createFreshDatabase>>
@@ -50,7 +52,8 @@ let orphanSource: SourceRecord
 let runtime: ManagedRuntime.ManagedRuntime<IngressServices, unknown>
 const logs: string[] = []
 
-const secretLayer = () => memorySecretStoreLayer({ "resend/test/webhook": [webhookSecret], "payloads/encryption-keys": [payloadKey] })
+const secretLayer = () =>
+	memorySecretStoreLayer({ "el/test": ["el-secret"], "resend/test/webhook": [webhookSecret], "payloads/encryption-keys": [payloadKey] })
 const appFor = (rt: ManagedRuntime.ManagedRuntime<IngressServices, unknown>, perSourceConcurrency?: number) =>
 	makePublicApp({
 		registry,
@@ -143,8 +146,8 @@ describe("ingress pipeline", () => {
 		const body = emailEvent("email.sent")
 		expect((await post(appFor(runtime), "/hooks/resend/src_UnknownSourceId000000", body, signed(body))).status).toBe(404)
 		expect((await post(appFor(runtime), "/hooks/resend/not-a-public-id", body, signed(body))).status).toBe(404)
-		// The permissive "elevenlabs" adapter would accept anything, but a Resend source is not reachable through it.
-		expect((await post(appFor(runtime), `/hooks/elevenlabs/${source.publicId}`, body, signed(body))).status).toBe(404)
+		// The permissive test adapter would accept anything, but a Resend source is not reachable through it.
+		expect((await post(appFor(runtime), `/hooks/permissive/${source.publicId}`, body, signed(body))).status).toBe(404)
 		const db = drizzle({ client: sql })
 		const disabled = await Effect.runPromise(
 			createSource(db, { providerAccountId: source.providerAccountId, secretRef: "resend/test/webhook", actor: "test" }),
@@ -202,6 +205,34 @@ describe("ingress pipeline", () => {
 		expect(await res.json()).toEqual({ error: "overloaded" })
 	})
 
+	test("ElevenLabs verifies large audio before storage and deduplicates retries", async () => {
+		const db = drizzle({ client: sql })
+		const providerAccountId = await Effect.runPromise(
+			ensureProviderAccount(db, { orgId: source.orgId, environment: "production", provider: "elevenlabs", externalAccountRef: "el" }),
+		)
+		const el = await Effect.runPromise(createSource(db, { providerAccountId, secretRef: "el/test", actor: "test" }))
+		const path = "/hooks/elevenlabs/" + el.publicId
+		const app = appFor(runtime)
+		const t = Math.floor(Date.now() / 1000)
+		const body = JSON.stringify({
+			type: "post_call_audio",
+			event_timestamp: t,
+			data: { agent_id: "agent_1", conversation_id: "conv_1", full_audio: "YWJj".repeat(530000) },
+		})
+		const signature = createHmac("sha256", "el-secret")
+			.update(t + "." + body)
+			.digest("hex")
+		const headers = new Headers({ "ElevenLabs-Signature": "t=" + t + ",v0=" + signature })
+		expect((await post(app, path, body + " ", headers)).status).toBe(401)
+		expect(await (await post(app, path, body, headers)).json()).toEqual({ status: "accepted" })
+		expect(await (await post(app, path, body, headers)).json()).toEqual({ status: "duplicate" })
+		const [row] = await sql`select raw_payload,payload_ref from events where source_id=${el.id}`
+		expect(row.raw_payload).toBeNull()
+		expect(row.payload_ref).toMatch(/^[a-f0-9]{40}$/)
+		const files = (await readdir(payloadDir, { recursive: true })).filter((file) => file.endsWith(".bin"))
+		expect(files).toHaveLength(1)
+		expect(files[0]).toEndWith(row.payload_ref + ".bin")
+	})
 	test("logs never contain payload content or secrets", () => {
 		const all = logs.join("\n")
 		for (const secret of ["delivered@resend.dev", "Sending this example", webhookSecret.slice(6), payloadKey.slice(3)])

@@ -34,6 +34,9 @@ import {
 	scheduleWork,
 	setSubscriptionEnabled,
 } from "@webhook-gateway/db"
+import { createHmac } from "node:crypto"
+import { memorySecretStoreLayer } from "@webhook-gateway/core/testing"
+import { makeElevenLabsAdapter } from "@webhook-gateway/provider-elevenlabs"
 import { makeResendAdapter } from "@webhook-gateway/provider-resend"
 import { queueLayer } from "@webhook-gateway/queue"
 import { generateSigningSecret } from "@webhook-gateway/security"
@@ -401,4 +404,93 @@ describe("WG-021/023/024 relay, Redis loss and shutdown", () => {
 		await Effect.runPromise(Fiber.interrupt(fiber))
 		expect(eventId).toBeDefined()
 	})
+})
+
+test("WG-018 encrypted audio and transcripts reach only their owner, retries and unowned failures create no extra deliveries", async () => {
+	const el = makeElevenLabsAdapter()
+	const accountId = await run(
+		ensureProviderAccount(db, { orgId: source.orgId, environment: "production", provider: "elevenlabs", externalAccountRef: "workspace" }),
+	)
+	const src = await run(createSource(db, { providerAccountId: accountId, secretRef: "el/test", actor: "t" }))
+	await run(grantResource(db, { accountId, appId: appA, resourceKind: "agent", externalId: "agent_1", actor: "t" }))
+	await Promise.all(
+		[appA, appB].map(async (appId) => {
+			const destinationId = await run(createDestination(db, { appId, approvedHost: "el.example", actor: "t" }))
+			await run(setDestinationLimits(db, destinationId, UNLIMITED))
+			await run(
+				createSubscription(db, {
+					appId,
+					sourceId: src.id,
+					destinationId,
+					url: "https://el.example/hook",
+					secretRef: "sub/a1",
+					filter: { eventTypes: ["*"], where: [] },
+					actor: "t",
+				}),
+			)
+		}),
+	)
+	const transport = scripted(() => ok(204))
+	const deps = { ...depsWith(transport.send), registry: makeProviderRegistry([el]) }
+	const timestamp = Math.floor(Date.now() / 1000)
+	const receive = async (type: string, fields: Record<string, unknown>) => {
+		const body = new TextEncoder().encode(
+			JSON.stringify({ type, event_timestamp: timestamp, data: { agent_id: "agent_1", conversation_id: "conv_1", ...fields } }),
+		)
+		const signature = createHmac("sha256", "key")
+			.update(timestamp + ".")
+			.update(body)
+			.digest("hex")
+		const verified = await run(
+			el
+				.verify(
+					{ body, headers: new Headers({ "elevenlabs-signature": "t=" + timestamp + ",v0=" + signature }), receivedAt: new Date() },
+					src,
+				)
+				.pipe(Effect.provide(memorySecretStoreLayer({ "el/test": ["key"] }))),
+		)
+		const outcome = await run(el.normalize(verified, src))
+		expect(outcome._tag).toBe("Normalized")
+		const payload = await run(payloads.put(body, { scope: src.id + ":" + verified.externalKey }))
+		const accepted = await run(
+			acceptEvent(db, {
+				source: src,
+				verified,
+				outcome,
+				receivedAt: new Date(),
+				rawDigest: new Bun.CryptoHasher("sha256").update(body).digest("hex"),
+				payload,
+			}),
+		)
+		if (accepted._tag === "Accepted") {
+			const [work] = await sql`select id from outbox where entity_id=${accepted.eventId} and kind='route_event'`
+			await run(routeOnce(deps, options, work.id))
+		}
+		return accepted
+	}
+	const audio = { full_audio: "YWJj".repeat(70000) }
+	const recording = await receive("post_call_audio", audio)
+	const transcript = await receive("post_call_transcription", { transcript: [{ role: "user", message: "private phrase" }] })
+	expect(recording.eventId).not.toBe(transcript.eventId)
+	expect((await receive("post_call_audio", audio))._tag).toBe("Duplicate")
+	await Promise.all(
+		[recording, transcript].map(async ({ eventId }) => {
+			const rows = await deliveryWork(eventId)
+			expect(rows.map((r) => r.app_id)).toEqual([appA])
+			const [row] = await sql`select body,body_ref from deliveries where event_id=${eventId}`
+			expect(row.body).toBeNull()
+			expect(row.body_ref).toMatch(/^[a-f0-9]{40}$/)
+			expect(await run(deliverOnce(deps, options, rows[0]!.work_id))).toBe("Delivered")
+		}),
+	)
+	expect(transport.requests.map((r) => JSON.parse(r.body).data)).toEqual(
+		expect.arrayContaining([
+			expect.objectContaining(audio),
+			expect.objectContaining({ transcript: [{ role: "user", message: "private phrase" }] }),
+		]),
+	)
+	const failure = await receive("call_initiation_failure", { agent_id: "unmapped", conversation_id: "conv_2", failure_reason: "busy" })
+	expect(await deliveryWork(failure.eventId)).toHaveLength(0)
+	expect((await sql`select routing_state from events where id=${failure.eventId}`)[0].routing_state).toBe("quarantined")
+	expect(logs.join("")).not.toContain("private phrase")
 })

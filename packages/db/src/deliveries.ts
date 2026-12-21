@@ -35,7 +35,9 @@ export type ClaimResult =
 			readonly attempt: number
 			readonly firstAttemptAt: Date
 			readonly url: string
-			readonly body: string
+			readonly body: string | null
+			readonly bodyRef: string | null
+			readonly bodyScope: string
 			readonly secretRef: string
 			readonly destinationId: string
 	  }
@@ -104,7 +106,7 @@ export const claimDelivery = (
 				await scheduleWork(tx, { kind: "deliver", entityId: delivery.id, generation, availableAt: recheckAt })
 				return { _tag: "Waiting", reason: "paused", recheckAt }
 			}
-			if (delivery.body === null) {
+			if (delivery.body === null && delivery.bodyRef === null) {
 				await tx.update(t.deliveries).set({ state: "cancelled", lastErrorCode: "body_missing" }).where(eq(t.deliveries.id, delivery.id))
 				await completeWork(tx, input.workId, input.now)
 				return { _tag: "Cancelled" }
@@ -154,6 +156,8 @@ export const claimDelivery = (
 				firstAttemptAt: delivery.cycleStartedAt,
 				url: context.url,
 				body: delivery.body,
+				bodyRef: delivery.bodyRef,
+				bodyScope: `delivery:${delivery.eventId}:${delivery.subscriptionVersionId}`,
 				secretRef: context.secretRef,
 				destinationId: context.destinationId,
 			}
@@ -161,7 +165,13 @@ export const claimDelivery = (
 	)
 
 const errorCodeOf = (result: TransportResult) =>
-	result._tag === "Response" ? (result.status >= 200 && result.status < 300 ? null : `http_${result.status}`) : `network_${result.reason}`
+	result._tag === "LocalError"
+		? result.reason
+		: result._tag === "Response"
+			? result.status >= 200 && result.status < 300
+				? null
+				: `http_${result.status}`
+			: `network_${result.reason}`
 
 export const recordDeliveryOutcome = (
 	db: Db,

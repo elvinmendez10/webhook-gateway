@@ -64,6 +64,9 @@ export const ingressProgram = (request: IngressRequest) =>
 			rawDigest: sha256Hex(verified.body),
 			payload,
 		})
+		// A duplicate references the previously committed payload. Never unlink after an ambiguous DB failure.
+		if (accepted._tag === "Duplicate" && payload._tag === "File" && payloads.discardUncommitted)
+			yield* payloads.discardUncommitted(payload.ref)
 		const status = ({ Accepted: "accepted", Duplicate: "duplicate", Quarantined: "quarantined", Conflict: "conflict" } as const)[
 			accepted._tag
 		]

@@ -10,12 +10,11 @@ import type { TransportResult } from "./delivery.ts"
 /** Result of one attempt as the policy sees it (TransportResult minus timing details). */
 export type AttemptResult =
 	| { readonly _tag: "Response"; readonly status: number; readonly retryAfter?: string | undefined }
+	| Extract<TransportResult, { _tag: "LocalError" }>
 	| { readonly _tag: "NetworkError"; readonly reason: "timeout" | "connection" | "tls" | "unknown" }
 
 export const fromTransport = (result: TransportResult): AttemptResult =>
-	result._tag === "Response"
-		? { _tag: "Response", status: result.status, retryAfter: result.retryAfter }
-		: { _tag: "NetworkError", reason: result.reason }
+	result._tag === "Response" ? { _tag: "Response", status: result.status, retryAfter: result.retryAfter } : result
 
 export type Classification =
 	| { readonly kind: "delivered" }
@@ -33,6 +32,7 @@ export type TerminalReason =
 
 /** The WG-027 status table. */
 export const classify = (result: AttemptResult): Classification => {
+	if (result._tag === "LocalError") return { kind: "retryable", reason: result.reason }
 	if (result._tag === "NetworkError") return { kind: "retryable", reason: `network_${result.reason}` }
 	const { status } = result
 	if (status >= 200 && status < 300) return { kind: "delivered" }
@@ -150,4 +150,5 @@ export const decide = (input: DecideInput): Decision => {
 }
 
 /** Payload-free description for attempt history and dead-letter records (spec invariant 10). */
-const describe = (result: AttemptResult): string => (result._tag === "Response" ? `http_${result.status}` : `network_${result.reason}`)
+const describe = (result: AttemptResult): string =>
+	result._tag === "LocalError" ? result.reason : result._tag === "Response" ? `http_${result.status}` : `network_${result.reason}`

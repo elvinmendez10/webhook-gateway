@@ -11,6 +11,7 @@ import { Cause, Effect, ManagedRuntime, Redacted } from "effect"
 import { loadConfig } from "@webhook-gateway/config"
 import { makeProviderRegistry, makeTokenIssuer, SecretStore } from "@webhook-gateway/core"
 import { checkSchemaReady } from "@webhook-gateway/db"
+import { makeElevenLabsAdapter } from "@webhook-gateway/provider-elevenlabs"
 import { makeResendAdapter } from "@webhook-gateway/provider-resend"
 import { envSecretStoreLayer, fileSecretStoreLayer, SECRET_REFS } from "@webhook-gateway/security"
 import { makeManagementApp } from "./management-app.ts"
@@ -73,7 +74,10 @@ const probes = {
 	},
 }
 
-const adapters = [makeResendAdapter({ maxBodyBytes: config.limits.resendMaxBodyBytes })]
+const adapters = [
+	makeResendAdapter({ maxBodyBytes: config.limits.resendMaxBodyBytes }),
+	makeElevenLabsAdapter({ maxBodyBytes: config.limits.elevenlabsMaxBodyBytes }),
+]
 const registry = makeProviderRegistry(adapters)
 const correlationKey = Buffer.from((await resolveSecret(SECRET_REFS.correlationKey).catch(() => []))[0] ?? "", "base64")
 if (correlationKey.byteLength < 32)
@@ -97,7 +101,7 @@ if (startupExit._tag === "Failure") {
 			: `ingress dependencies failed to start: ${error instanceof Error ? error.message : String(tag ?? "unknown")}`,
 	)
 }
-const providerCeiling = Math.max(config.limits.resendMaxBodyBytes, 1024)
+const providerCeiling = Math.max(...adapters.map((adapter) => adapter.maxBodyBytes))
 
 const servers = startListeners({
 	public: {

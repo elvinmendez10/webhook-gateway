@@ -79,7 +79,12 @@ export class PayloadStore extends Context.Service<
 	PayloadStore,
 	{
 		/** Encrypts and durably stores bytes BEFORE the event transaction commits; failure means "do not acknowledge". */
-		readonly put: (bytes: Uint8Array, context: { readonly scope: string }) => Effect.Effect<StoredPayload, StorageUnavailable>
+		readonly put: (
+			bytes: Uint8Array,
+			context: { readonly scope: string; readonly forceFile?: boolean },
+		) => Effect.Effect<StoredPayload, StorageUnavailable>
+		/** Only for a fresh file known to have lost a deduplication race. */
+		readonly discardUncommitted?: (ref: string) => Effect.Effect<void>
 		readonly get: (
 			stored: StoredPayload,
 			context: { readonly scope: string },
