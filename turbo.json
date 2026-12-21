@@ -12,7 +12,8 @@
 			"outputs": []
 		},
 		"test:integration": {
-			"cache": false
+			"cache": false,
+			"passThroughEnv": ["DATABASE_URL", "REDIS_URL"]
 		},
 		"dev": {
 			"cache": false,
