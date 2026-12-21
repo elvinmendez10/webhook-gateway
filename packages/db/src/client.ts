@@ -16,7 +16,7 @@ export const databaseLayer = (url: string, options: { readonly max?: number } = 
 		Database,
 		Effect.acquireRelease(
 			Effect.sync(() => {
-				const sql = new SQL(url, { max: options.max ?? 10, idleTimeout: 30 })
+				const sql = new SQL(url, { max: options.max ?? 10, idleTimeout: 30, connectionTimeout: 3 })
 				return { sql, db: makeDb(sql) }
 			}),
 			({ sql }) => Effect.promise(() => sql.close()),

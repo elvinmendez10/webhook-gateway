@@ -6,6 +6,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { Effect } from "effect"
 import { makeProviderRegistry } from "@webhook-gateway/core"
+import { makeElevenLabsAdapter } from "@webhook-gateway/provider-elevenlabs"
 import { makeResendAdapter } from "@webhook-gateway/provider-resend"
 import {
 	isTrustedAddress,
@@ -184,4 +185,34 @@ describe("separate Bun listeners", () => {
 
 test("the Resend adapter registered for the listener exposes its body cap", () => {
 	expect(Effect.runSync(Effect.succeed(registry.get("resend")._tag))).toBe("Some")
+})
+
+test("audio pressure across sources leaves email capacity and releases slots after completion", async () => {
+	const started = Promise.withResolvers<void>()
+	const finish = Promise.withResolvers<void>()
+	const app = makePublicApp({
+		registry: makeProviderRegistry([makeResendAdapter(), makeElevenLabsAdapter({ maxBodyBytes: 128 * 1024 * 1024 })]),
+		probes: probes(),
+		log: () => {},
+		ingress: async (request) => {
+			if (request.provider === "elevenlabs") {
+				started.resolve()
+				await finish.promise
+			}
+			return new Response(null, { status: 200 })
+		},
+	})
+	const post = (provider: string, id: string) => app.request("/hooks/" + provider + "/" + id, { method: "POST", body: "{}" })
+	const pending = post("elevenlabs", "src_TestSourcePublic01")
+	await started.promise
+	try {
+		const busy = await post("elevenlabs", "src_TestSourcePublic02")
+		expect(busy.status).toBe(503)
+		expect(busy.headers.get("retry-after")).toBe("1")
+		expect((await post("resend", "src_TestSourcePublic03")).status).toBe(200)
+	} finally {
+		finish.resolve()
+	}
+	expect((await pending).status).toBe(200)
+	expect((await post("elevenlabs", "src_TestSourcePublic02")).status).toBe(200)
 })

@@ -47,7 +47,7 @@ const resolveSecret = (ref: string) =>
 		}).pipe(Effect.provide(secretLayer)),
 	)
 
-const sql = new SQL(Redacted.value(config.databaseUrl), { max: 10, idleTimeout: 30 })
+const sql = new SQL(Redacted.value(config.databaseUrl), { max: 10, idleTimeout: 30, connectionTimeout: 3 })
 const redis = config.redisUrl
 	? new RedisClient(Redacted.value(config.redisUrl), { connectionTimeout: 2_000, autoReconnect: true })
 	: undefined
