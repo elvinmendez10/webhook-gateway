@@ -36,4 +36,6 @@ export interface PublicAppDeps {
 	readonly ingress: IngressHandler
 	readonly probes: HealthProbes
 	readonly log?: LogSink
+	/** Optional app-facing API (WG-016), mounted at /v1 with its own app-key authentication. */
+	readonly appApi?: { readonly fetch: (request: Request, ...rest: never[]) => Response | Promise<Response> }
 }

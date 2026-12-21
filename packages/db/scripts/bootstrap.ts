@@ -11,6 +11,7 @@ import { drizzle } from "drizzle-orm/bun-sql/postgres"
 import { Cause, Effect, Redacted } from "effect"
 import { loadConfig } from "@webhook-gateway/config"
 import { envVarForSecretRef } from "@webhook-gateway/security"
+import { setAccountApiKeyRef } from "../src/apps.ts"
 import { createSource, ensureApplication, ensureOrganization, ensureProviderAccount } from "../src/sources.ts"
 
 const { values } = parseArgs({
@@ -21,6 +22,7 @@ const { values } = parseArgs({
 		provider: { type: "string" },
 		account: { type: "string" },
 		"secret-ref": { type: "string" },
+		"api-key-ref": { type: "string" },
 		actor: { type: "string", default: process.env.USER ?? "cli" },
 	},
 })
@@ -49,6 +51,7 @@ const program = Effect.gen(function* () {
 			provider: values.provider!,
 			externalAccountRef: values.account!,
 		})
+		if (values["api-key-ref"]) yield* setAccountApiKeyRef(db, { accountId, apiKeyRef: values["api-key-ref"], actor: values.actor! })
 		const source = yield* createSource(db, { providerAccountId: accountId, secretRef: values["secret-ref"]!, actor: values.actor! })
 		const ingressUrl = new URL(`/hooks/${values.provider}/${source.publicId}`, config.publicBaseUrl).toString()
 		console.log(

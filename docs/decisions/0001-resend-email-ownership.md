@@ -37,3 +37,8 @@ Each existing app needs one gateway call before sending, plus one extra tag on t
 
 - Window length for pending resolution (proposal: 15 minutes, aligned with Resend's early retries).
 - Whether the optional sending wrapper ships in the first release or after cutover.
+
+## Implementation notes (WG-016, 2026-12-21)
+
+- **Endpoints:** `POST /v1/send-intents`, `POST /v1/resend/emails` and `/v1/resend/emails/batch` on the **public** listener, authenticated with per-app keys (`gwk_…`, digest-only storage). Apps such as agt-engine run on external platforms and cannot reach the private management listener. **This deviates from WG-006 ("public = provider paths + health only"); confirm with Angel.**
+- **Uncertain sends:** the wrapper sends with `Idempotency-Key: gw-intent/<intentId>` (batches: `gw-batch/<appId>/<key>`). An uncertain outcome is retried with the same key; past 23h the gateway refuses to re-send (`reconcile_required`).

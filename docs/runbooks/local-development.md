@@ -73,6 +73,22 @@ curl -s -X POST -H "authorization: Bearer $SECRET_MANAGEMENT_API_TOKEN" -H 'cont
 
 Public readiness needs PostgreSQL (with a current schema) and a writable payload directory. Redis being down is reported under `degraded` but does not make ingress unready: accepted work is durable in PostgreSQL.
 
+## App API (WG-016)
+
+Apps get a key once with `bun run gw:app-key --org <name> --env <env> --app <slug>`. Only its digest is stored.
+
+| Endpoint (public listener, `Authorization: Bearer gwk_…`)                   | Purpose                                                                                                                                                  |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /v1/send-intents` `{ provider: "resend", idempotencyKey, account? }`  | Returns `{ intentId, correlationToken, tag }`. Add the tag (`gw_ct`) to the email when sending through Resend directly                                   |
+| `POST /v1/resend/emails` `{ idempotencyKey, account?, email }`              | The gateway sends via Resend and binds the email id to the app (trusted). Needs `--api-key-ref` on the provider account (`gw:bootstrap`) and that secret |
+| `POST /v1/resend/emails/batch` `{ idempotencyKey, account?, emails[≤100] }` | One send, one intent and binding per email                                                                                                               |
+
+The app, organization and environment come from the key, never from the body.
+
+- **Caller tags:** tags starting with `gw_` are rejected.
+- **Repeats:** a repeated request does not send again.
+- **Uncertain outcomes (`502 send_uncertain`):** retry with the same `idempotencyKey` and the same email. Resend's `Idempotency-Key` makes this safe for 24h; after 23h the gateway answers `409 reconcile_required` instead of re-sending.
+
 ## Worker
 
 `bun run --cwd apps/worker start` (or `bun run dev`) runs four loops against PostgreSQL and Redis:
