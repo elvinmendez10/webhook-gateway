@@ -69,6 +69,11 @@ const options: WorkerOptions = {
 }
 
 const run = <A, E>(e: Effect.Effect<A, E>) => Effect.runPromise(e)
+/**
+ * Rows get available_at from the database clock, which may run a few ms ahead of this process (e.g. a
+ * Postgres VM): one-shot relay claims in tests use a margin so they never miss a just-written row.
+ */
+const soon = () => new Date(Date.now() + 1_000)
 
 const scripted = (respond: (request: DeliveryRequest) => TransportResult | Promise<TransportResult>) => {
 	const requests: DeliveryRequest[] = []
@@ -344,7 +349,7 @@ describe("WG-021/023/024 relay, Redis loss and shutdown", () => {
 	test("work lost in Redis after publication, or before it (crashed relay), is re-offered and runs", async () => {
 		// Lost after publication: marked published, but never actually in Redis.
 		const lostAfter = await ingest("msg_lost_after")
-		const claimed = await Effect.runPromise(claimOutboxForRelay(db, { now: new Date(), limit: 100, leaseMs: 2_000 }))
+		const claimed = await Effect.runPromise(claimOutboxForRelay(db, { now: soon(), limit: 100, leaseMs: 2_000 }))
 		await Effect.runPromise(
 			markPublished(db, {
 				workIds: claimed.items.map((i) => i.workId),
@@ -355,7 +360,7 @@ describe("WG-021/023/024 relay, Redis loss and shutdown", () => {
 		)
 		// Lost before publication: a relay claimed it (lease) and crashed.
 		const lostBefore = await ingest("msg_lost_before")
-		await Effect.runPromise(claimOutboxForRelay(db, { now: new Date(), limit: 100, leaseMs: 300 }))
+		await Effect.runPromise(claimOutboxForRelay(db, { now: soon(), limit: 100, leaseMs: 300 }))
 		await Bun.sleep(400)
 		const fiber = startWorker(scripted(() => ok(204)).send, { redispatchAfterMs: 300 })
 		expect(

@@ -91,22 +91,36 @@ export const admitToDestination = async (
 		return { _tag: "Defer", reason: "destination_busy", until: jittered(new Date(now.getTime() + busyMs), busyMs / 2, random) }
 	}
 
+	const intervalMs = 1000 / limits.ratePerSecond
+	const where = eq(t.destinationLimits.destinationId, input.destinationId)
+	// Hard spacing on actual starts: reserved slots order the backlog and pick wake-up times, but deliveries
+	// can come back late (relay latency, busy consumers), so two admissions are never closer than 1/rate.
+	const spacedAt = limits.lastAdmittedAt ? limits.lastAdmittedAt.getTime() + Math.floor(intervalMs) : 0
+	const admit = async (): Promise<Admission> => {
+		await tx.update(t.destinationLimits).set({ lastAdmittedAt: now }).where(where)
+		return { _tag: "Admit" }
+	}
+
 	if (input.admittedAt !== null) {
 		const age = now.getTime() - input.admittedAt.getTime()
 		// Holds a reserved slot from an earlier deferral: not charged twice. A slot left unused for longer
 		// than the grace window (breaker opened or destination stayed busy meanwhile) is forfeited and the
-		// delivery queues again, so stale slots can never be spent together in a burst.
+		// delivery queues again, so stale slots can never pile up.
 		if (age < 0) return { _tag: "Defer", reason: "rate_limited", until: input.admittedAt, reservedSlot: input.admittedAt }
-		if (age <= (options.slotGraceMs ?? 10_000)) return { _tag: "Admit" }
+		if (age <= (options.slotGraceMs ?? 10_000)) {
+			if (now.getTime() >= spacedAt) return admit()
+			// Late arrivals contending for the same moment: keep the slot, retry just after the spacing point.
+			const until = jittered(new Date(spacedAt), intervalMs, random)
+			return { _tag: "Defer", reason: "rate_limited", until, reservedSlot: input.admittedAt }
+		}
 	}
 	// GCRA with no burst: slots are spaced 1/rate apart; reserving one moves the schedule forward.
-	const intervalMs = 1000 / limits.ratePerSecond
-	const slot = new Date(Math.max(limits.nextSlotAt.getTime(), now.getTime()))
+	const slot = new Date(Math.max(limits.nextSlotAt.getTime(), now.getTime(), spacedAt))
 	await tx
 		.update(t.destinationLimits)
 		.set({ nextSlotAt: new Date(slot.getTime() + intervalMs) })
-		.where(eq(t.destinationLimits.destinationId, input.destinationId))
-	if (slot.getTime() <= now.getTime()) return { _tag: "Admit" }
+		.where(where)
+	if (slot.getTime() <= now.getTime()) return admit()
 	return { _tag: "Defer", reason: "rate_limited", until: slot, reservedSlot: slot }
 }
 
