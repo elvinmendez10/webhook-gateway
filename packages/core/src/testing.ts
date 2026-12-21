@@ -57,11 +57,11 @@ export const makeTestTransport = (script: (request: DeliveryRequest, call: numbe
 	}
 }
 
-const bindingKey = (sourceId: string, kind: string, id: string) => `${sourceId}/${kind}/${id}`
+const bindingKey = (accountId: string, kind: string, id: string) => `${accountId}/${kind}/${id}`
 
 /**
  * In-memory OwnershipStore mirroring the unique constraints WG-007/011 enforce in PostgreSQL:
- * (appId, idempotencyKey), tokenDigest, (sourceId, resourceKind, externalId).
+ * (appId, idempotencyKey), tokenDigest, (accountId, resourceKind, externalId).
  */
 export const makeMemoryOwnershipStore = (aliases: ReadonlyArray<InboundAlias> = []) => {
 	const intents = new Map<string, SendIntent>()
@@ -81,17 +81,17 @@ export const makeMemoryOwnershipStore = (aliases: ReadonlyArray<InboundAlias> = 
 				intents.set(intent.intentId, intent)
 				return { row: intent, inserted: true }
 			}),
-		findBinding: (sourceId, kind, id) => Effect.sync(() => Option.fromNullishOr(bindings.get(bindingKey(sourceId, kind, id)))),
+		findBinding: (accountId, kind, id) => Effect.sync(() => Option.fromNullishOr(bindings.get(bindingKey(accountId, kind, id)))),
 		insertBinding: (binding) =>
 			Effect.sync(() => {
-				const k = bindingKey(binding.sourceId, binding.resourceKind, binding.externalId)
+				const k = bindingKey(binding.accountId, binding.resourceKind, binding.externalId)
 				const existing = bindings.get(k)
 				if (existing) return { row: existing, inserted: false }
 				bindings.set(k, binding)
 				return { row: binding, inserted: true }
 			}),
-		findAliases: (sourceId, addresses) =>
-			Effect.sync(() => aliases.filter((a) => a.sourceId === sourceId && addresses.includes(a.address))),
+		findAliases: (accountId, addresses) =>
+			Effect.sync(() => aliases.filter((a) => a.accountId === accountId && addresses.includes(a.address))),
 	}
 	return { store, intents, bindings, layer: Layer.succeed(OwnershipRepository, store) }
 }

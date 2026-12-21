@@ -68,7 +68,7 @@ const webhook = (
 				externalKey: verified.externalKey,
 				eventType: `com.resend.${event.type}`,
 			})
-			return yield* resolveOwnership(store, issuer, { sourceId: source.id, hints: adapter.ownershipHints(outcome.event), now: TEST_NOW })
+			return yield* resolveOwnership(store, issuer, { accountId: source.providerAccountId, hints: adapter.ownershipHints(outcome.event), now: TEST_NOW })
 		}).pipe(Effect.provide(memorySecretStoreLayer({ [source.secretRef]: [secret] }))),
 	)
 }
@@ -78,7 +78,7 @@ const intent = (store: Store, appId: string, key: string) =>
 		createSendIntent(store, issuer, {
 			appId,
 			environment: "production",
-			sourceId: source.id,
+			accountId: source.providerAccountId,
 			idempotencyKey: key,
 			now: TEST_NOW,
 			newIntentId,

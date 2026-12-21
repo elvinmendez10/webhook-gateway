@@ -20,7 +20,7 @@ export interface SendIntent {
 	readonly intentId: string
 	readonly appId: string
 	readonly environment: Environment
-	readonly sourceId: string
+	readonly accountId: string
 	readonly idempotencyKey: string
 	/** SHA-256 hex digest of the correlation token. The token itself is never stored. */
 	readonly tokenDigest: string
@@ -29,7 +29,7 @@ export interface SendIntent {
 
 /** Trusted mapping from a provider resource to its owner (WG-007 resource_ownership). */
 export interface ResourceBinding {
-	readonly sourceId: string
+	readonly accountId: string
 	readonly resourceKind: string
 	readonly externalId: string
 	readonly appId: string
@@ -42,7 +42,7 @@ export interface ResourceBinding {
 
 export interface InboundAlias {
 	readonly address: string
-	readonly sourceId: string
+	readonly accountId: string
 	readonly appId: string
 	readonly environment: Environment
 }
@@ -55,16 +55,16 @@ export interface Inserted<A> {
 
 /**
  * Persistence port for trusted ownership mappings. WG-007/011 implement it on PostgreSQL with unique
- * constraints: (appId, idempotencyKey), tokenDigest, (sourceId, resourceKind, externalId).
+ * constraints: (appId, idempotencyKey), tokenDigest, (accountId, resourceKind, externalId).
  */
 export interface OwnershipStore {
 	readonly findIntentByIdempotencyKey: (appId: string, idempotencyKey: string) => Effect.Effect<Option.Option<SendIntent>>
 	readonly findIntentById: (intentId: string) => Effect.Effect<Option.Option<SendIntent>>
 	readonly findIntentByTokenDigest: (tokenDigest: string) => Effect.Effect<Option.Option<SendIntent>>
 	readonly insertIntent: (intent: SendIntent) => Effect.Effect<Inserted<SendIntent>>
-	readonly findBinding: (sourceId: string, resourceKind: string, externalId: string) => Effect.Effect<Option.Option<ResourceBinding>>
+	readonly findBinding: (accountId: string, resourceKind: string, externalId: string) => Effect.Effect<Option.Option<ResourceBinding>>
 	readonly insertBinding: (binding: ResourceBinding) => Effect.Effect<Inserted<ResourceBinding>>
-	readonly findAliases: (sourceId: string, addresses: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<InboundAlias>>
+	readonly findAliases: (accountId: string, addresses: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<InboundAlias>>
 }
 
 // ---- Correlation tokens -------------------------------------------------------------------------
@@ -99,7 +99,7 @@ export interface CreateSendIntentInput {
 	/** From the authenticated app credential, never from the request body. */
 	readonly appId: string
 	readonly environment: Environment
-	readonly sourceId: string
+	readonly accountId: string
 	readonly idempotencyKey: string
 	readonly now: Date
 	readonly newIntentId: () => string
@@ -128,7 +128,7 @@ export const createSendIntent = (
 				intentId,
 				appId: input.appId,
 				environment: input.environment,
-				sourceId: input.sourceId,
+				accountId: input.accountId,
 				idempotencyKey: input.idempotencyKey,
 				tokenDigest: yield* issuer.digest(yield* issuer.tokenFor(intentId)),
 				createdAt: input.now,
@@ -155,7 +155,7 @@ const bindToIntent = (
 ): Effect.Effect<BindOutcome> =>
 	Effect.gen(function* () {
 		const stored = yield* repo.insertBinding({
-			sourceId: intent.sourceId,
+			accountId: intent.accountId,
 			resourceKind: resource.resourceKind,
 			externalId: resource.externalId,
 			appId: intent.appId,
@@ -208,7 +208,7 @@ export type Resolution =
 			readonly _tag: "Quarantine"
 			readonly reason:
 				| "unknown_correlation_token"
-				| "token_source_mismatch"
+				| "token_account_mismatch"
 				| "binding_conflict"
 				| "no_ownership_hint"
 				| "unapproved_recipient"
@@ -216,7 +216,7 @@ export type Resolution =
 	  }
 
 export interface ResolveInput {
-	readonly sourceId: string
+	readonly accountId: string
 	readonly hints: ReadonlyArray<OwnershipHint>
 	readonly now: Date
 }
@@ -246,7 +246,7 @@ export const resolveOwnership = (
 		if (token) {
 			const intent = yield* repo.findIntentByTokenDigest(yield* issuer.digest(token.token))
 			if (Option.isNone(intent)) return { _tag: "Quarantine", reason: "unknown_correlation_token" } as const
-			if (intent.value.sourceId !== input.sourceId) return { _tag: "Quarantine", reason: "token_source_mismatch" } as const
+			if (intent.value.accountId !== input.accountId) return { _tag: "Quarantine", reason: "token_account_mismatch" } as const
 			for (const resource of resources.filter((r) => deferred.has(r.resourceKind))) {
 				const outcome = yield* bindToIntent(repo, intent.value, resource, "correlation_token", input.now)
 				if (outcome._tag === "Conflict") return { _tag: "Quarantine", reason: "binding_conflict" } as const
@@ -258,7 +258,7 @@ export const resolveOwnership = (
 			const owners: Owner[] = []
 			let awaiting = false
 			for (const resource of resources) {
-				const binding = yield* repo.findBinding(input.sourceId, resource.resourceKind, resource.externalId)
+				const binding = yield* repo.findBinding(input.accountId, resource.resourceKind, resource.externalId)
 				if (Option.isSome(binding)) owners.push(ownerOf(binding.value))
 				else if (deferred.has(resource.resourceKind)) awaiting = true
 			}
@@ -272,9 +272,9 @@ export const resolveOwnership = (
 
 		if (recipients) {
 			if (recipients.addresses.length === 0) return { _tag: "Quarantine", reason: "no_ownership_hint" } as const
-			const aliases = yield* repo.findAliases(input.sourceId, recipients.addresses)
+			const aliases = yield* repo.findAliases(input.accountId, recipients.addresses)
 			const owners = dedupe(
-				aliases.filter((alias) => alias.sourceId === input.sourceId && recipients.addresses.includes(alias.address)).map(ownerOf),
+				aliases.filter((alias) => alias.accountId === input.accountId && recipients.addresses.includes(alias.address)).map(ownerOf),
 			)
 			return owners.length > 0
 				? ({ _tag: "Owned", owners, via: "inbound_alias" } as const)
