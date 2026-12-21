@@ -28,7 +28,8 @@
 		"check": "bun run format:check && bun run lint && bun run typecheck && bun run test",
 		"infra:up": "docker --context orbstack compose --env-file .env -f infra/compose.yaml up -d --wait",
 		"infra:stop": "docker --context orbstack compose -f infra/compose.yaml stop",
-		"infra:status": "docker --context orbstack compose -f infra/compose.yaml ps"
+		"infra:status": "docker --context orbstack compose -f infra/compose.yaml ps",
+		"db:migrate": "bun run packages/db/scripts/migrate.ts"
 	},
 	"devDependencies": {
 		"@types/bun": "catalog:",

@@ -7,14 +7,20 @@
 		".": "./src/index.ts"
 	},
 	"scripts": {
-		"typecheck": "tsc --noEmit -p ."
+		"typecheck": "tsc --noEmit -p .",
+		"test:integration": "bun test test/integration --timeout 60000",
+		"migrate": "bun run scripts/migrate.ts",
+		"generate": "drizzle-kit generate"
 	},
 	"dependencies": {
+		"@webhook-gateway/config": "workspace:*",
 		"@webhook-gateway/contracts": "workspace:*",
+		"drizzle-orm": "1.0.0-rc.6",
 		"effect": "catalog:"
 	},
 	"devDependencies": {
 		"@types/bun": "catalog:",
+		"drizzle-kit": "1.0.0-rc.6",
 		"typescript": "catalog:"
 	}
 }
