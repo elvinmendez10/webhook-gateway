@@ -41,12 +41,12 @@ const hex64 = (seed: string) => new Bun.CryptoHasher("sha256").update(seed).dige
 
 describe("migrations", () => {
 	test("an empty database is not ready; migrations apply from clean; re-running is a no-op", async () => {
-		expect(await Effect.runPromise(checkSchemaReady(sql))).toEqual({ ready: false, missing: 5 })
-		expect(await Effect.runPromise(runMigrations(db.url))).toEqual({ applied: 5, total: 5 })
-		expect(await Effect.runPromise(runMigrations(db.url))).toEqual({ applied: 0, total: 5 })
+		expect(await Effect.runPromise(checkSchemaReady(sql))).toEqual({ ready: false, missing: 6 })
+		expect(await Effect.runPromise(runMigrations(db.url))).toEqual({ applied: 6, total: 6 })
+		expect(await Effect.runPromise(runMigrations(db.url))).toEqual({ applied: 0, total: 6 })
 		expect(await Effect.runPromise(checkSchemaReady(sql))).toEqual({ ready: true })
 		const tables = await sql`select count(*)::int as n from information_schema.tables where table_schema = 'public'`
-		expect(tables[0].n).toBe(19)
+		expect(tables[0].n).toBe(20)
 	})
 })
 

@@ -277,6 +277,44 @@ export const destinations = pgTable(
 	],
 )
 
+export const BREAKER_STATES = ["closed", "open", "half_open"] as const
+
+/**
+ * WG-028 (AIR-1865): per-destination isolation, enforced in PostgreSQL across every worker replica. A delivery
+ * claim locks its destination's row FOR UPDATE, so the checks below are atomic and serialized per destination:
+ * - concurrency: unexpired `processing` claims for the destination < max_concurrency (1 while half-open);
+ * - throughput: evenly spaced send slots (GCRA, no burst), interval = 1s / rate_per_second; a delivery over the
+ *   rate reserves the next slot (deliveries.rate_admitted_at) and is rescheduled to it, so a backlog drains at
+ *   the configured rate instead of spinning;
+ * - circuit breaker: failure_threshold consecutive network/5xx failures open it for cool_down_ms; then one
+ *   half-open probe decides between closed (success) and open again (failure).
+ * Deferred deliveries keep their attempt count: no HTTP attempt is consumed while waiting.
+ */
+export const destinationLimits = pgTable(
+	"destination_limits",
+	{
+		destinationId: uuid("destination_id")
+			.primaryKey()
+			.references(() => destinations.id, { onDelete: "restrict" }),
+		maxConcurrency: integer("max_concurrency").notNull().default(3),
+		ratePerSecond: integer("rate_per_second").notNull().default(5),
+		nextSlotAt: tstz("next_slot_at").notNull().defaultNow(),
+		breakerState: text("breaker_state").notNull().default("closed"),
+		consecutiveFailures: integer("consecutive_failures").notNull().default(0),
+		failureThreshold: integer("failure_threshold").notNull().default(5),
+		coolDownMs: integer("cool_down_ms").notNull().default(60_000),
+		openUntil: tstz("open_until"),
+	},
+	(t) => [
+		check("destination_limits_state_check", sql`${t.breakerState} in ${inList(BREAKER_STATES)}`),
+		check(
+			"destination_limits_values_check",
+			sql`${t.maxConcurrency} >= 1 and ${t.ratePerSecond} >= 1 and ${t.failureThreshold} >= 1 and ${t.coolDownMs} >= 1000`,
+		),
+		check("destination_limits_open_check", sql`(${t.breakerState} = 'open') = (${t.openUntil} is not null)`),
+	],
+)
+
 export const subscriptions = pgTable(
 	"subscriptions",
 	{
@@ -458,6 +496,8 @@ export const deliveries = pgTable(
 		dueAt: tstz("due_at").notNull().defaultNow(),
 		leaseToken: uuid("lease_token"),
 		leaseUntil: tstz("lease_until"),
+		/** WG-028: send slot reserved by the destination rate limiter; consumed by the next successful claim. */
+		rateAdmittedAt: tstz("rate_admitted_at"),
 		deliveredAt: tstz("delivered_at"),
 		lastErrorCode: text("last_error_code"),
 		createdAt: createdAt(),

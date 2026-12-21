@@ -20,6 +20,7 @@ import {
 	claimDelivery,
 	claimOutboxForRelay,
 	createDestination,
+	setDestinationLimits,
 	createSource,
 	createSubscription,
 	ensureApplication,
@@ -35,6 +36,8 @@ import { makeWorkQueue, queueLayer } from "@webhook-gateway/queue"
 import { generateSigningSecret } from "@webhook-gateway/security"
 import { createFreshDatabase, emailEvent } from "@webhook-gateway/testing"
 import { routeOnce, runWorker, type WorkerDeps, type WorkerOptions } from "../../src/worker.ts"
+
+const UNLIMITED = { maxConcurrency: 1_000, ratePerSecond: 100_000, failureThreshold: 1_000_000 }
 
 const EMAIL_ID = "4ef9a417-02e9-4d39-ad75-9611e0fcc33c"
 /** Isolated logical Redis database for these tests only. */
@@ -104,6 +107,8 @@ beforeAll(async () => {
 		const host = `h${n}.agt.example`
 		secrets[`sub/${n}`] = generateSigningSecret()
 		const destination = await run(createDestination(db, { appId, approvedHost: host, actor: "t" }))
+		// Not a WG-028 test: lift destination limits so bursts of test deliveries are never deferred.
+		await run(setDestinationLimits(db, destination, UNLIMITED))
 		await run(
 			createSubscription(db, {
 				appId,
