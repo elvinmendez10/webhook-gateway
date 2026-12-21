@@ -38,12 +38,14 @@ const tstz = (name: string) => timestamp(name, { withTimezone: true, mode: "date
 const ENVIRONMENTS = sql`('development', 'staging', 'production')`
 const inList = (values: ReadonlyArray<string>) => sql.raw(`(${values.map((v) => `'${v}'`).join(", ")})`)
 
-export const SOURCE_STATUSES = ["active", "disabled"] as const
+export const SOURCE_STATUSES = ["active", "deprecated", "disabled"] as const
 export const APPLICATION_STATUSES = ["active", "suspended", "disabled"] as const
 export const SEND_INTENT_STATES = ["created", "bound", "failed", "expired"] as const
 export const BINDING_CONFIRMATIONS = ["correlation_token", "trusted_send_response", "operator_grant"] as const
-export const ROUTING_STATES = ["pending", "routed", "awaiting_owner", "quarantined"] as const
-export const DELIVERY_STATES = ["pending", "leased", "retry_scheduled", "delivered", "dead_lettered", "paused", "cancelled"] as const
+/** pending → routed | ignored (no matching subscription) | unresolved (owner not found in time) | quarantined (conflict/unknown). */
+export const ROUTING_STATES = ["pending", "routed", "ignored", "unresolved", "quarantined"] as const
+/** WG-025 state machine: pending → processing → delivered | retrying | dead_letter; pending/retrying → cancelled. */
+export const DELIVERY_STATES = ["pending", "processing", "retrying", "delivered", "dead_letter", "cancelled"] as const
 export const ATTEMPT_OUTCOMES = ["delivered", "retryable", "dead_letter", "paused", "uncertain"] as const
 export const OUTBOX_KINDS = ["route_event", "deliver"] as const
 
@@ -350,22 +352,30 @@ export const events = pgTable(
 		check("events_routing_state_check", sql`${t.routingState} in ${inList(ROUTING_STATES)}`),
 		check("events_payload_present_check", sql`${t.rawPayload} is not null or ${t.payloadRef} is not null`),
 		check("events_raw_digest_check", sql`${t.rawDigest} ~ '^[0-9a-f]{64}$'`),
-		check("events_quarantine_reason_check", sql`(${t.routingState} = 'quarantined') = (${t.quarantineReason} is not null)`),
+		// A reason is mandatory for quarantined and unresolved events (it explains why nothing was delivered).
+		check(
+			"events_quarantine_reason_check",
+			sql`${t.routingState} not in ('quarantined', 'unresolved') or ${t.quarantineReason} is not null`,
+		),
 		index("events_account_type_time_idx").on(t.providerAccountId, t.eventType, t.receivedAt),
 		index("events_routing_time_idx").on(t.routingState, t.receivedAt),
 	],
 )
 
 /** Same external key, different body: kept apart under restricted access, never re-routed. */
-export const eventConflicts = pgTable("event_conflicts", {
-	id: id(),
-	eventId: uuid("event_id")
-		.notNull()
-		.references(() => events.id, { onDelete: "restrict" }),
-	newDigest: text("new_digest").notNull(),
-	restrictedPayloadRef: text("restricted_payload_ref"),
-	detectedAt: tstz("detected_at").notNull().defaultNow(),
-})
+export const eventConflicts = pgTable(
+	"event_conflicts",
+	{
+		id: id(),
+		eventId: uuid("event_id")
+			.notNull()
+			.references(() => events.id, { onDelete: "restrict" }),
+		newDigest: text("new_digest").notNull(),
+		restrictedPayloadRef: text("restricted_payload_ref"),
+		detectedAt: tstz("detected_at").notNull().defaultNow(),
+	},
+	(t) => [unique("event_conflicts_event_digest_key").on(t.eventId, t.newDigest)],
+)
 
 /** Authorization record: which apps may receive an event, with which projection. */
 export const eventGrants = pgTable(
@@ -438,14 +448,14 @@ export const deliveries = pgTable(
 		check("deliveries_state_check", sql`${t.state} in ${inList(DELIVERY_STATES)}`),
 		check("deliveries_body_present_check", sql`${t.body} is not null or ${t.bodyRef} is not null`),
 		check("deliveries_counters_check", sql`${t.cycle} >= 1 and ${t.generation} >= 1 and ${t.attemptCount} >= 0`),
-		check("deliveries_lease_check", sql`(${t.state} = 'leased') = (${t.leaseToken} is not null and ${t.leaseUntil} is not null)`),
+		check("deliveries_lease_check", sql`(${t.state} = 'processing') = (${t.leaseToken} is not null and ${t.leaseUntil} is not null)`),
 		check("deliveries_delivered_check", sql`(${t.state} = 'delivered') = (${t.deliveredAt} is not null)`),
 		index("deliveries_due_idx")
 			.on(t.state, t.dueAt)
-			.where(sql`${t.state} in ('pending', 'retry_scheduled')`),
+			.where(sql`${t.state} in ('pending', 'retrying')`),
 		index("deliveries_active_lease_idx")
 			.on(t.leaseUntil)
-			.where(sql`${t.state} = 'leased'`),
+			.where(sql`${t.state} = 'processing'`),
 		index("deliveries_app_idx").on(t.appId, t.createdAt),
 	],
 )

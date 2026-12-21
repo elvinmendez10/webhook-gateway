@@ -9,7 +9,7 @@ import { SQL } from "bun"
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { Effect } from "effect"
 import { checkSchemaReady, runMigrations } from "../../src/migrations.ts"
-import { createFreshDatabase } from "./fresh-database.ts"
+import { createFreshDatabase } from "@webhook-gateway/testing"
 
 let db: Awaited<ReturnType<typeof createFreshDatabase>>
 let sql: SQL
@@ -41,9 +41,9 @@ const hex64 = (seed: string) => new Bun.CryptoHasher("sha256").update(seed).dige
 
 describe("migrations", () => {
 	test("an empty database is not ready; migrations apply from clean; re-running is a no-op", async () => {
-		expect(await Effect.runPromise(checkSchemaReady(sql))).toEqual({ ready: false, missing: 2 })
-		expect(await Effect.runPromise(runMigrations(db.url))).toEqual({ applied: 2, total: 2 })
-		expect(await Effect.runPromise(runMigrations(db.url))).toEqual({ applied: 0, total: 2 })
+		expect(await Effect.runPromise(checkSchemaReady(sql))).toEqual({ ready: false, missing: 4 })
+		expect(await Effect.runPromise(runMigrations(db.url))).toEqual({ applied: 4, total: 4 })
+		expect(await Effect.runPromise(runMigrations(db.url))).toEqual({ applied: 0, total: 4 })
 		expect(await Effect.runPromise(checkSchemaReady(sql))).toEqual({ ready: true })
 		const tables = await sql`select count(*)::int as n from information_schema.tables where table_schema = 'public'`
 		expect(tables[0].n).toBe(18)

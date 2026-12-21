@@ -23,6 +23,33 @@ bun run dev                         # API (public :3000, management :3001) + fix
 
 To generate secrets: `openssl rand -hex 24`. `.env` and `.local/` are git-ignored; never commit them.
 
+## Register a source (WG-008)
+
+```sh
+bun run gw:bootstrap --org "AI Robotix" --env development --app agt-engine \
+  --provider resend --account resend-dev --secret-ref resend/dev/webhook
+```
+
+It creates or reuses the organization, application and provider account, creates a source with a random public id, and prints:
+
+- the **ingress URL** to register at the provider (`<PUBLIC_BASE_URL>/hooks/resend/src_…`);
+- the **environment variable** for the provider's signing secret (e.g. `SECRET_RESEND_DEV_WEBHOOK`).
+
+Secrets are never printed or stored in the database.
+
+- **Rotation:** list the new value first and the old one second, space-separated, until the provider has switched.
+- **Emergency revocation:** point the source at a new secret ref, or disable it.
+
+## Required secrets
+
+| Variable                          | Purpose                                                                                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SECRET_PAYLOADS_ENCRYPTION_KEYS` | `k1:<base64 32 bytes>` (`echo "k1:$(openssl rand -base64 32)"`); new key first during rotation. The API refuses to start without it        |
+| `SECRET_MANAGEMENT_API_TOKEN`     | Bearer token for the management listener                                                                                                   |
+| `SECRET_<REF>`                    | One per source signing secret, as printed by `gw:bootstrap`                                                                                |
+| `SECRET_GATEWAY_CORRELATION_KEY`  | base64 of 32 random bytes (`openssl rand -base64 32`): HMAC key for send-intent correlation tokens; the worker refuses to start without it |
+| `SECRET_<SUBSCRIPTION REF>`       | Outbound signing secret per subscription (`whsec_…`)                                                                                       |
+
 ## Database migrations
 
 ```sh
@@ -45,6 +72,19 @@ curl -s -X POST -H "authorization: Bearer $SECRET_MANAGEMENT_API_TOKEN" -H 'cont
 ```
 
 Public readiness needs PostgreSQL (with a current schema) and a writable payload directory. Redis being down is reported under `degraded` but does not make ingress unready: accepted work is durable in PostgreSQL.
+
+## Worker
+
+`bun run --cwd apps/worker start` (or `bun run dev`) runs four loops against PostgreSQL and Redis:
+
+| Loop     | What it does                                                                                                                                                                                               |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Relay    | Claims due work rows (`FOR UPDATE SKIP LOCKED`) and offers `{workId, dispatchVersion}` to Redis. Rows already published get a new dispatch version when re-offered, so lost Redis entries never block work |
+| Routing  | Decrypts and re-normalizes the event, resolves ownership, writes grants, then deliveries plus one work row each, in one transaction. Unknown owners are retried for 15 minutes, then marked `unresolved`   |
+| Delivery | Claims with a lease (committed before HTTP), signs (Standard Webhooks), sends, then records the outcome and schedules retries in PostgreSQL                                                                |
+| Recovery | Expired leases become `uncertain` attempts, then retry or dead-letter. Logs a `stalled_work` alert when the oldest due work is older than 10 minutes                                                       |
+
+SIGTERM stops taking work and lets in-flight requests commit, which is bounded by the HTTP timeout.
 
 ## Fixtures
 

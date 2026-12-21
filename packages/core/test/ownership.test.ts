@@ -9,18 +9,18 @@ import type { OwnershipHint } from "@webhook-gateway/contracts"
 import { bindTrustedSendResponse, createSendIntent, makeTokenIssuer, resolveOwnership } from "../src/ownership.ts"
 import { makeMemoryOwnershipStore, sequentialUuid } from "../src/testing.ts"
 
-const SOURCE = "src-prod"
+const ACCOUNT = "acct-prod"
 const NOW = new Date("2026-12-21T13:00:00.000Z")
 const issuer = await Effect.runPromise(makeTokenIssuer(crypto.getRandomValues(new Uint8Array(32))))
 const newIntentId = sequentialUuid()
 
 type Store = ReturnType<typeof makeMemoryOwnershipStore>["store"]
-const intent = (store: Store, appId: string, key: string, sourceId = SOURCE) =>
+const intent = (store: Store, appId: string, key: string, accountId = ACCOUNT) =>
 	Effect.runPromise(
-		createSendIntent(store, issuer, { appId, environment: "production", sourceId, idempotencyKey: key, now: NOW, newIntentId }),
+		createSendIntent(store, issuer, { appId, environment: "production", accountId, idempotencyKey: key, now: NOW, newIntentId }),
 	)
-const resolve = (store: Store, hints: ReadonlyArray<OwnershipHint>, sourceId = SOURCE) =>
-	Effect.runPromise(resolveOwnership(store, issuer, { sourceId, hints, now: NOW }))
+const resolve = (store: Store, hints: ReadonlyArray<OwnershipHint>, accountId = ACCOUNT) =>
+	Effect.runPromise(resolveOwnership(store, issuer, { accountId, hints, now: NOW }))
 const email = (id: string): OwnershipHint => ({ kind: "provider_resource", resourceKind: "email", externalId: id })
 const token = (value: string): OwnershipHint => ({ kind: "correlation_token", token: value })
 const alias = (addresses: string[]): OwnershipHint => ({ kind: "recipient_alias", addresses })
@@ -87,8 +87,8 @@ describe("resolution", () => {
 			_tag: "Quarantine",
 			reason: "unknown_correlation_token",
 		})
-		const other = await intent(store, "agt-engine", "o", "src-staging")
-		expect(await resolve(store, [token(other.token)])).toEqual({ _tag: "Quarantine", reason: "token_source_mismatch" })
+		const other = await intent(store, "agt-engine", "o", "acct-staging")
+		expect(await resolve(store, [token(other.token)])).toEqual({ _tag: "Quarantine", reason: "token_account_mismatch" })
 		expect(await bind(store, "agt-engine", victim.intentId, "em_other")).toEqual({ _tag: "Conflict", reason: "intent_not_owned_by_app" })
 		expect(await resolve(store, [email("em_victim")])).toEqual({
 			_tag: "Owned",
@@ -107,11 +107,11 @@ describe("resolution", () => {
 		expect(await resolve(store, [])).toEqual({ _tag: "Quarantine", reason: "no_ownership_hint" })
 	})
 
-	test("inbound recipients resolve only through approved aliases of the same source", async () => {
+	test("inbound recipients resolve only through approved aliases of the same account", async () => {
 		const { store } = makeMemoryOwnershipStore([
-			{ address: "support@inbound.acme.dev", sourceId: SOURCE, appId: "helpdesk", environment: "production" },
-			{ address: "billing@inbound.acme.dev", sourceId: SOURCE, appId: "billing", environment: "production" },
-			{ address: "staging@inbound.acme.dev", sourceId: "src-staging", appId: "helpdesk", environment: "staging" },
+			{ address: "support@inbound.acme.dev", accountId: ACCOUNT, appId: "helpdesk", environment: "production" },
+			{ address: "billing@inbound.acme.dev", accountId: ACCOUNT, appId: "billing", environment: "production" },
+			{ address: "staging@inbound.acme.dev", accountId: "acct-staging", appId: "helpdesk", environment: "staging" },
 		])
 		expect(
 			await resolve(store, [alias(["support@inbound.acme.dev", "billing@inbound.acme.dev", "random@inbound.acme.dev"])]),

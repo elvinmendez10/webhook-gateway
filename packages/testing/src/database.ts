@@ -5,7 +5,7 @@
 import { SQL } from "bun"
 
 const rootEnvUrl = async (): Promise<string | undefined> => {
-	const file = Bun.file(new URL("../../../../.env", import.meta.url).pathname)
+	const file = Bun.file(new URL("../../../.env", import.meta.url).pathname)
 	if (!(await file.exists())) return undefined
 	const line = (await file.text()).split("\n").find((l) => l.startsWith("DATABASE_URL="))
 	return line?.slice("DATABASE_URL=".length).trim()

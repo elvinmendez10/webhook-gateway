@@ -1,0 +1,54 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "b548e62a-9906-4348-93df-b12c0c22b3e4",
+	"prevIds": ["b2df2577-9986-42bd-bc2d-8b1d81ff28f8"],
+	"footprints": [
+		{
+			"statementType": "add_unique",
+			"statementTarget": ["table", "public", "event_conflicts"],
+			"writes": [
+				"s|uq|public.event_conflicts.event_conflicts_event_digest_key",
+				"n|uq|public.event_conflicts.event_conflicts_event_digest_key",
+				"e|uq|public.event_conflicts.event_conflicts_event_digest_key",
+				"n|con|public.event_conflicts.event_conflicts_event_digest_key",
+				"n|rel|public.event_conflicts_event_digest_key"
+			],
+			"reads": [
+				"n|tbl|public.event_conflicts",
+				"n|sch|public",
+				"n|col|public.event_conflicts.event_id",
+				"n|col|public.event_conflicts.new_digest"
+			]
+		},
+		{
+			"statementType": "alter_check",
+			"statementTarget": ["table", "public", "sources"],
+			"writes": ["s|ck|public.sources.sources_status_check"],
+			"reads": ["n|tbl|public.sources", "n|sch|public", "n|col|public.sources.status", "e|col|public.sources.status"],
+			"sqlHash": "2ea58c5185157ceb"
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "event_conflicts",
+				"name": "event_conflicts_event_digest_key",
+				"nameExplicit": true,
+				"columns": ["event_id", "new_digest"],
+				"nullsNotDistinct": false,
+				"entityType": "uniques"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "checks\u0000[\"public\",\"sources\",\"sources_status_check\"]",
+			"set": {
+				"value": "\"status\" in ('active', 'deprecated', 'disabled')"
+			}
+		}
+	]
+}

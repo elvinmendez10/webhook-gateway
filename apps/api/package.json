@@ -8,9 +8,10 @@
 	},
 	"scripts": {
 		"typecheck": "tsc --noEmit -p .",
-		"test": "bun test test",
+		"test": "bun test test/unit",
 		"dev": "bun --watch src/main.ts",
-		"start": "bun src/main.ts"
+		"start": "bun src/main.ts",
+		"test:integration": "bun test test/integration --timeout 60000"
 	},
 	"dependencies": {
 		"@orpc/server": "1.17.4",
@@ -25,6 +26,8 @@
 	},
 	"devDependencies": {
 		"@types/bun": "catalog:",
+		"@webhook-gateway/testing": "workspace:*",
+		"drizzle-orm": "1.0.0-rc.6",
 		"typescript": "catalog:"
 	}
 }
