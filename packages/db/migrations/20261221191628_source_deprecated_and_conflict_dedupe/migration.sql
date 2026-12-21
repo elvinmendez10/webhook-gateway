@@ -1,0 +1,2 @@
+ALTER TABLE "event_conflicts" ADD CONSTRAINT "event_conflicts_event_digest_key" UNIQUE("event_id","new_digest");--> statement-breakpoint
+ALTER TABLE "sources" DROP CONSTRAINT "sources_status_check", ADD CONSTRAINT "sources_status_check" CHECK ("status" in ('active', 'deprecated', 'disabled'));

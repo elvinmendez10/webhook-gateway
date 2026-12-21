@@ -1,2 +1,12 @@
-/** Drizzle schema, repositories and migrations: WG-007 (next PR). Implements the core repository ports. */
-export const PACKAGE_NAME = "@webhook-gateway/db" as const
+/** PostgreSQL persistence: schema, migrations, payload storage and repositories implementing the core ports. */
+export * from "./client.ts"
+export * from "./events.ts"
+export * from "./migrations.ts"
+export * from "./ownership.ts"
+export * from "./payloads.ts"
+export * from "./sources.ts"
+export * from "./subscriptions.ts"
+export * as schema from "./schema.ts"
+export * from "./work.ts"
+export * from "./routing.ts"
+export * from "./deliveries.ts"

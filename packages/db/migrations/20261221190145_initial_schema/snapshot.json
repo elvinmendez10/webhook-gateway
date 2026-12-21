@@ -1,0 +1,4379 @@
+{
+	"type": "base",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "39f2ce8e-bbf1-4678-97a7-68e46b60e678",
+	"prevIds": ["00000000-0000-0000-0000-000000000000"],
+	"footprints": [
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "applications"],
+			"writes": [
+				"s|tbl|public.applications",
+				"n|tbl|public.applications",
+				"e|tbl|public.applications",
+				"n|rel|public.applications",
+				"n|type|public.applications",
+				"n|rel|public.applications_pkey",
+				"n|rel|public.applications_org_env_slug_key",
+				"n|rel|public.applications_scope_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "audit_log"],
+			"writes": [
+				"s|tbl|public.audit_log",
+				"n|tbl|public.audit_log",
+				"e|tbl|public.audit_log",
+				"n|rel|public.audit_log",
+				"n|type|public.audit_log",
+				"n|rel|public.audit_log_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "deliveries"],
+			"writes": [
+				"s|tbl|public.deliveries",
+				"n|tbl|public.deliveries",
+				"e|tbl|public.deliveries",
+				"n|rel|public.deliveries",
+				"n|type|public.deliveries",
+				"n|rel|public.deliveries_pkey",
+				"n|rel|public.deliveries_event_subscription_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "delivery_attempts"],
+			"writes": [
+				"s|tbl|public.delivery_attempts",
+				"n|tbl|public.delivery_attempts",
+				"e|tbl|public.delivery_attempts",
+				"n|rel|public.delivery_attempts",
+				"n|type|public.delivery_attempts",
+				"n|rel|public.delivery_attempts_pkey",
+				"n|rel|public.delivery_attempts_number_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "destinations"],
+			"writes": [
+				"s|tbl|public.destinations",
+				"n|tbl|public.destinations",
+				"e|tbl|public.destinations",
+				"n|rel|public.destinations",
+				"n|type|public.destinations",
+				"n|rel|public.destinations_pkey",
+				"n|rel|public.destinations_app_host_key",
+				"n|rel|public.destinations_app_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "event_conflicts"],
+			"writes": [
+				"s|tbl|public.event_conflicts",
+				"n|tbl|public.event_conflicts",
+				"e|tbl|public.event_conflicts",
+				"n|rel|public.event_conflicts",
+				"n|type|public.event_conflicts",
+				"n|rel|public.event_conflicts_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "event_grants"],
+			"writes": [
+				"s|tbl|public.event_grants",
+				"n|tbl|public.event_grants",
+				"e|tbl|public.event_grants",
+				"n|rel|public.event_grants",
+				"n|type|public.event_grants",
+				"n|rel|public.event_grants_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "events"],
+			"writes": [
+				"s|tbl|public.events",
+				"n|tbl|public.events",
+				"e|tbl|public.events",
+				"n|rel|public.events",
+				"n|type|public.events",
+				"n|rel|public.events_pkey",
+				"n|rel|public.events_source_external_key",
+				"n|rel|public.events_scope_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "inbound_aliases"],
+			"writes": [
+				"s|tbl|public.inbound_aliases",
+				"n|tbl|public.inbound_aliases",
+				"e|tbl|public.inbound_aliases",
+				"n|rel|public.inbound_aliases",
+				"n|type|public.inbound_aliases",
+				"n|rel|public.inbound_aliases_pkey",
+				"n|rel|public.inbound_aliases_address_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "organizations"],
+			"writes": [
+				"s|tbl|public.organizations",
+				"n|tbl|public.organizations",
+				"e|tbl|public.organizations",
+				"n|rel|public.organizations",
+				"n|type|public.organizations",
+				"n|rel|public.organizations_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "outbox"],
+			"writes": [
+				"s|tbl|public.outbox",
+				"n|tbl|public.outbox",
+				"e|tbl|public.outbox",
+				"n|rel|public.outbox",
+				"n|type|public.outbox",
+				"n|rel|public.outbox_pkey",
+				"n|rel|public.outbox_entity_generation_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "provider_accounts"],
+			"writes": [
+				"s|tbl|public.provider_accounts",
+				"n|tbl|public.provider_accounts",
+				"e|tbl|public.provider_accounts",
+				"n|rel|public.provider_accounts",
+				"n|type|public.provider_accounts",
+				"n|rel|public.provider_accounts_pkey",
+				"n|rel|public.provider_accounts_scoped_key",
+				"n|rel|public.provider_accounts_scope_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "replay_requests"],
+			"writes": [
+				"s|tbl|public.replay_requests",
+				"n|tbl|public.replay_requests",
+				"e|tbl|public.replay_requests",
+				"n|rel|public.replay_requests",
+				"n|type|public.replay_requests",
+				"n|rel|public.replay_requests_pkey",
+				"n|rel|public.replay_requests_idempotency_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "resource_ownership"],
+			"writes": [
+				"s|tbl|public.resource_ownership",
+				"n|tbl|public.resource_ownership",
+				"e|tbl|public.resource_ownership",
+				"n|rel|public.resource_ownership",
+				"n|type|public.resource_ownership",
+				"n|rel|public.resource_ownership_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "send_intents"],
+			"writes": [
+				"s|tbl|public.send_intents",
+				"n|tbl|public.send_intents",
+				"e|tbl|public.send_intents",
+				"n|rel|public.send_intents",
+				"n|type|public.send_intents",
+				"n|rel|public.send_intents_pkey",
+				"n|rel|public.send_intents_request_key",
+				"n|rel|public.send_intents_email_binding_key",
+				"n|rel|public.send_intents_token_digest_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "sources"],
+			"writes": [
+				"s|tbl|public.sources",
+				"n|tbl|public.sources",
+				"e|tbl|public.sources",
+				"n|rel|public.sources",
+				"n|type|public.sources",
+				"n|rel|public.sources_pkey",
+				"n|rel|public.sources_account_key",
+				"n|rel|public.sources_scope_key",
+				"n|rel|public.sources_public_id_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "subscription_versions"],
+			"writes": [
+				"s|tbl|public.subscription_versions",
+				"n|tbl|public.subscription_versions",
+				"e|tbl|public.subscription_versions",
+				"n|rel|public.subscription_versions",
+				"n|type|public.subscription_versions",
+				"n|rel|public.subscription_versions_pkey",
+				"n|rel|public.subscription_versions_revision_key",
+				"n|rel|public.subscription_versions_subscription_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "subscriptions"],
+			"writes": [
+				"s|tbl|public.subscriptions",
+				"n|tbl|public.subscriptions",
+				"e|tbl|public.subscriptions",
+				"n|rel|public.subscriptions",
+				"n|type|public.subscriptions",
+				"n|rel|public.subscriptions_pkey",
+				"n|rel|public.subscriptions_app_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "audit_log", "audit_log_org_time_idx"],
+			"writes": [
+				"s|idx|public.audit_log_org_time_idx",
+				"n|idx|public.audit_log_org_time_idx",
+				"e|idx|public.audit_log_org_time_idx",
+				"n|rel|public.audit_log_org_time_idx"
+			],
+			"reads": ["n|tbl|public.audit_log", "n|sch|public", "n|col|public.audit_log.org_id", "n|col|public.audit_log.created_at"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "deliveries", "deliveries_due_idx"],
+			"writes": [
+				"s|idx|public.deliveries_due_idx",
+				"n|idx|public.deliveries_due_idx",
+				"e|idx|public.deliveries_due_idx",
+				"n|rel|public.deliveries_due_idx"
+			],
+			"reads": ["n|tbl|public.deliveries", "n|sch|public", "n|col|public.deliveries.state", "n|col|public.deliveries.due_at"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "deliveries", "deliveries_active_lease_idx"],
+			"writes": [
+				"s|idx|public.deliveries_active_lease_idx",
+				"n|idx|public.deliveries_active_lease_idx",
+				"e|idx|public.deliveries_active_lease_idx",
+				"n|rel|public.deliveries_active_lease_idx"
+			],
+			"reads": ["n|tbl|public.deliveries", "n|sch|public", "n|col|public.deliveries.lease_until"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "deliveries", "deliveries_app_idx"],
+			"writes": [
+				"s|idx|public.deliveries_app_idx",
+				"n|idx|public.deliveries_app_idx",
+				"e|idx|public.deliveries_app_idx",
+				"n|rel|public.deliveries_app_idx"
+			],
+			"reads": ["n|tbl|public.deliveries", "n|sch|public", "n|col|public.deliveries.app_id", "n|col|public.deliveries.created_at"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "event_grants", "event_grants_app_idx"],
+			"writes": [
+				"s|idx|public.event_grants_app_idx",
+				"n|idx|public.event_grants_app_idx",
+				"e|idx|public.event_grants_app_idx",
+				"n|rel|public.event_grants_app_idx"
+			],
+			"reads": ["n|tbl|public.event_grants", "n|sch|public", "n|col|public.event_grants.app_id", "n|col|public.event_grants.granted_at"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "events", "events_account_type_time_idx"],
+			"writes": [
+				"s|idx|public.events_account_type_time_idx",
+				"n|idx|public.events_account_type_time_idx",
+				"e|idx|public.events_account_type_time_idx",
+				"n|rel|public.events_account_type_time_idx"
+			],
+			"reads": [
+				"n|tbl|public.events",
+				"n|sch|public",
+				"n|col|public.events.provider_account_id",
+				"n|col|public.events.event_type",
+				"n|col|public.events.received_at"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "events", "events_routing_time_idx"],
+			"writes": [
+				"s|idx|public.events_routing_time_idx",
+				"n|idx|public.events_routing_time_idx",
+				"e|idx|public.events_routing_time_idx",
+				"n|rel|public.events_routing_time_idx"
+			],
+			"reads": ["n|tbl|public.events", "n|sch|public", "n|col|public.events.routing_state", "n|col|public.events.received_at"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "outbox", "outbox_pending_idx"],
+			"writes": [
+				"s|idx|public.outbox_pending_idx",
+				"n|idx|public.outbox_pending_idx",
+				"e|idx|public.outbox_pending_idx",
+				"n|rel|public.outbox_pending_idx"
+			],
+			"reads": ["n|tbl|public.outbox", "n|sch|public", "n|col|public.outbox.available_at"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "resource_ownership", "resource_ownership_app_idx"],
+			"writes": [
+				"s|idx|public.resource_ownership_app_idx",
+				"n|idx|public.resource_ownership_app_idx",
+				"e|idx|public.resource_ownership_app_idx",
+				"n|rel|public.resource_ownership_app_idx"
+			],
+			"reads": ["n|tbl|public.resource_ownership", "n|sch|public", "n|col|public.resource_ownership.app_id"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "subscriptions", "subscriptions_source_idx"],
+			"writes": [
+				"s|idx|public.subscriptions_source_idx",
+				"n|idx|public.subscriptions_source_idx",
+				"e|idx|public.subscriptions_source_idx",
+				"n|rel|public.subscriptions_source_idx"
+			],
+			"reads": ["n|tbl|public.subscriptions", "n|sch|public", "n|col|public.subscriptions.source_id"]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "applications"],
+			"writes": [
+				"s|fk|public.applications.applications_org_id_organizations_id_fkey",
+				"n|fk|public.applications.applications_org_id_organizations_id_fkey",
+				"e|fk|public.applications.applications_org_id_organizations_id_fkey",
+				"n|con|public.applications.applications_org_id_organizations_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.applications",
+				"n|sch|public",
+				"n|tbl|public.organizations",
+				"n|sch|public",
+				"n|col|public.applications.org_id",
+				"n|col|public.organizations.id",
+				"e|uniqueness|public.organizations.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "audit_log"],
+			"writes": [
+				"s|fk|public.audit_log.audit_log_org_id_organizations_id_fkey",
+				"n|fk|public.audit_log.audit_log_org_id_organizations_id_fkey",
+				"e|fk|public.audit_log.audit_log_org_id_organizations_id_fkey",
+				"n|con|public.audit_log.audit_log_org_id_organizations_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.audit_log",
+				"n|sch|public",
+				"n|tbl|public.organizations",
+				"n|sch|public",
+				"n|col|public.audit_log.org_id",
+				"n|col|public.organizations.id",
+				"e|uniqueness|public.organizations.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "deliveries"],
+			"writes": [
+				"s|fk|public.deliveries.deliveries_grant_fk",
+				"n|fk|public.deliveries.deliveries_grant_fk",
+				"e|fk|public.deliveries.deliveries_grant_fk",
+				"n|con|public.deliveries.deliveries_grant_fk"
+			],
+			"reads": [
+				"n|tbl|public.deliveries",
+				"n|sch|public",
+				"n|tbl|public.event_grants",
+				"n|sch|public",
+				"n|col|public.deliveries.event_id",
+				"n|col|public.deliveries.app_id",
+				"n|col|public.event_grants.event_id",
+				"n|col|public.event_grants.app_id",
+				"e|uniqueness|public.event_grants.app_id.event_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "deliveries"],
+			"writes": [
+				"s|fk|public.deliveries.deliveries_subscription_app_fk",
+				"n|fk|public.deliveries.deliveries_subscription_app_fk",
+				"e|fk|public.deliveries.deliveries_subscription_app_fk",
+				"n|con|public.deliveries.deliveries_subscription_app_fk"
+			],
+			"reads": [
+				"n|tbl|public.deliveries",
+				"n|sch|public",
+				"n|tbl|public.subscriptions",
+				"n|sch|public",
+				"n|col|public.deliveries.subscription_id",
+				"n|col|public.deliveries.app_id",
+				"n|col|public.subscriptions.id",
+				"n|col|public.subscriptions.app_id",
+				"e|uniqueness|public.subscriptions.app_id.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "deliveries"],
+			"writes": [
+				"s|fk|public.deliveries.deliveries_version_fk",
+				"n|fk|public.deliveries.deliveries_version_fk",
+				"e|fk|public.deliveries.deliveries_version_fk",
+				"n|con|public.deliveries.deliveries_version_fk"
+			],
+			"reads": [
+				"n|tbl|public.deliveries",
+				"n|sch|public",
+				"n|tbl|public.subscription_versions",
+				"n|sch|public",
+				"n|col|public.deliveries.subscription_version_id",
+				"n|col|public.deliveries.subscription_id",
+				"n|col|public.subscription_versions.id",
+				"n|col|public.subscription_versions.subscription_id",
+				"e|uniqueness|public.subscription_versions.id.subscription_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "delivery_attempts"],
+			"writes": [
+				"s|fk|public.delivery_attempts.delivery_attempts_delivery_id_deliveries_id_fkey",
+				"n|fk|public.delivery_attempts.delivery_attempts_delivery_id_deliveries_id_fkey",
+				"e|fk|public.delivery_attempts.delivery_attempts_delivery_id_deliveries_id_fkey",
+				"n|con|public.delivery_attempts.delivery_attempts_delivery_id_deliveries_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.delivery_attempts",
+				"n|sch|public",
+				"n|tbl|public.deliveries",
+				"n|sch|public",
+				"n|col|public.delivery_attempts.delivery_id",
+				"n|col|public.deliveries.id",
+				"e|uniqueness|public.deliveries.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "destinations"],
+			"writes": [
+				"s|fk|public.destinations.destinations_app_scope_fk",
+				"n|fk|public.destinations.destinations_app_scope_fk",
+				"e|fk|public.destinations.destinations_app_scope_fk",
+				"n|con|public.destinations.destinations_app_scope_fk"
+			],
+			"reads": [
+				"n|tbl|public.destinations",
+				"n|sch|public",
+				"n|tbl|public.applications",
+				"n|sch|public",
+				"n|col|public.destinations.app_id",
+				"n|col|public.destinations.org_id",
+				"n|col|public.destinations.environment",
+				"n|col|public.applications.id",
+				"n|col|public.applications.org_id",
+				"n|col|public.applications.environment",
+				"e|uniqueness|public.applications.environment.id.org_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "event_conflicts"],
+			"writes": [
+				"s|fk|public.event_conflicts.event_conflicts_event_id_events_id_fkey",
+				"n|fk|public.event_conflicts.event_conflicts_event_id_events_id_fkey",
+				"e|fk|public.event_conflicts.event_conflicts_event_id_events_id_fkey",
+				"n|con|public.event_conflicts.event_conflicts_event_id_events_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.event_conflicts",
+				"n|sch|public",
+				"n|tbl|public.events",
+				"n|sch|public",
+				"n|col|public.event_conflicts.event_id",
+				"n|col|public.events.id",
+				"e|uniqueness|public.events.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "event_grants"],
+			"writes": [
+				"s|fk|public.event_grants.event_grants_event_scope_fk",
+				"n|fk|public.event_grants.event_grants_event_scope_fk",
+				"e|fk|public.event_grants.event_grants_event_scope_fk",
+				"n|con|public.event_grants.event_grants_event_scope_fk"
+			],
+			"reads": [
+				"n|tbl|public.event_grants",
+				"n|sch|public",
+				"n|tbl|public.events",
+				"n|sch|public",
+				"n|col|public.event_grants.event_id",
+				"n|col|public.event_grants.org_id",
+				"n|col|public.event_grants.environment",
+				"n|col|public.events.id",
+				"n|col|public.events.org_id",
+				"n|col|public.events.environment",
+				"e|uniqueness|public.events.environment.id.org_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "event_grants"],
+			"writes": [
+				"s|fk|public.event_grants.event_grants_app_scope_fk",
+				"n|fk|public.event_grants.event_grants_app_scope_fk",
+				"e|fk|public.event_grants.event_grants_app_scope_fk",
+				"n|con|public.event_grants.event_grants_app_scope_fk"
+			],
+			"reads": [
+				"n|tbl|public.event_grants",
+				"n|sch|public",
+				"n|tbl|public.applications",
+				"n|sch|public",
+				"n|col|public.event_grants.app_id",
+				"n|col|public.event_grants.org_id",
+				"n|col|public.event_grants.environment",
+				"n|col|public.applications.id",
+				"n|col|public.applications.org_id",
+				"n|col|public.applications.environment",
+				"e|uniqueness|public.applications.environment.id.org_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "events"],
+			"writes": [
+				"s|fk|public.events.events_source_account_fk",
+				"n|fk|public.events.events_source_account_fk",
+				"e|fk|public.events.events_source_account_fk",
+				"n|con|public.events.events_source_account_fk"
+			],
+			"reads": [
+				"n|tbl|public.events",
+				"n|sch|public",
+				"n|tbl|public.sources",
+				"n|sch|public",
+				"n|col|public.events.source_id",
+				"n|col|public.events.provider_account_id",
+				"n|col|public.sources.id",
+				"n|col|public.sources.provider_account_id",
+				"e|uniqueness|public.sources.id.provider_account_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "events"],
+			"writes": [
+				"s|fk|public.events.events_source_scope_fk",
+				"n|fk|public.events.events_source_scope_fk",
+				"e|fk|public.events.events_source_scope_fk",
+				"n|con|public.events.events_source_scope_fk"
+			],
+			"reads": [
+				"n|tbl|public.events",
+				"n|sch|public",
+				"n|tbl|public.sources",
+				"n|sch|public",
+				"n|col|public.events.source_id",
+				"n|col|public.events.org_id",
+				"n|col|public.events.environment",
+				"n|col|public.sources.id",
+				"n|col|public.sources.org_id",
+				"n|col|public.sources.environment",
+				"e|uniqueness|public.sources.environment.id.org_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "inbound_aliases"],
+			"writes": [
+				"s|fk|public.inbound_aliases.inbound_aliases_account_scope_fk",
+				"n|fk|public.inbound_aliases.inbound_aliases_account_scope_fk",
+				"e|fk|public.inbound_aliases.inbound_aliases_account_scope_fk",
+				"n|con|public.inbound_aliases.inbound_aliases_account_scope_fk"
+			],
+			"reads": [
+				"n|tbl|public.inbound_aliases",
+				"n|sch|public",
+				"n|tbl|public.provider_accounts",
+				"n|sch|public",
+				"n|col|public.inbound_aliases.provider_account_id",
+				"n|col|public.inbound_aliases.org_id",
+				"n|col|public.inbound_aliases.environment",
+				"n|col|public.provider_accounts.id",
+				"n|col|public.provider_accounts.org_id",
+				"n|col|public.provider_accounts.environment",
+				"e|uniqueness|public.provider_accounts.environment.id.org_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "inbound_aliases"],
+			"writes": [
+				"s|fk|public.inbound_aliases.inbound_aliases_app_scope_fk",
+				"n|fk|public.inbound_aliases.inbound_aliases_app_scope_fk",
+				"e|fk|public.inbound_aliases.inbound_aliases_app_scope_fk",
+				"n|con|public.inbound_aliases.inbound_aliases_app_scope_fk"
+			],
+			"reads": [
+				"n|tbl|public.inbound_aliases",
+				"n|sch|public",
+				"n|tbl|public.applications",
+				"n|sch|public",
+				"n|col|public.inbound_aliases.app_id",
+				"n|col|public.inbound_aliases.org_id",
+				"n|col|public.inbound_aliases.environment",
+				"n|col|public.applications.id",
+				"n|col|public.applications.org_id",
+				"n|col|public.applications.environment",
+				"e|uniqueness|public.applications.environment.id.org_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "provider_accounts"],
+			"writes": [
+				"s|fk|public.provider_accounts.provider_accounts_org_id_organizations_id_fkey",
+				"n|fk|public.provider_accounts.provider_accounts_org_id_organizations_id_fkey",
+				"e|fk|public.provider_accounts.provider_accounts_org_id_organizations_id_fkey",
+				"n|con|public.provider_accounts.provider_accounts_org_id_organizations_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.provider_accounts",
+				"n|sch|public",
+				"n|tbl|public.organizations",
+				"n|sch|public",
+				"n|col|public.provider_accounts.org_id",
+				"n|col|public.organizations.id",
+				"e|uniqueness|public.organizations.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "replay_requests"],
+			"writes": [
+				"s|fk|public.replay_requests.replay_requests_delivery_id_deliveries_id_fkey",
+				"n|fk|public.replay_requests.replay_requests_delivery_id_deliveries_id_fkey",
+				"e|fk|public.replay_requests.replay_requests_delivery_id_deliveries_id_fkey",
+				"n|con|public.replay_requests.replay_requests_delivery_id_deliveries_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.replay_requests",
+				"n|sch|public",
+				"n|tbl|public.deliveries",
+				"n|sch|public",
+				"n|col|public.replay_requests.delivery_id",
+				"n|col|public.deliveries.id",
+				"e|uniqueness|public.deliveries.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "replay_requests"],
+			"writes": [
+				"s|fk|public.replay_requests.replay_requests_app_scope_fk",
+				"n|fk|public.replay_requests.replay_requests_app_scope_fk",
+				"e|fk|public.replay_requests.replay_requests_app_scope_fk",
+				"n|con|public.replay_requests.replay_requests_app_scope_fk"
+			],
+			"reads": [
+				"n|tbl|public.replay_requests",
+				"n|sch|public",
+				"n|tbl|public.applications",
+				"n|sch|public",
+				"n|col|public.replay_requests.app_id",
+				"n|col|public.replay_requests.org_id",
+				"n|col|public.replay_requests.environment",
+				"n|col|public.applications.id",
+				"n|col|public.applications.org_id",
+				"n|col|public.applications.environment",
+				"e|uniqueness|public.applications.environment.id.org_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "replay_requests"],
+			"writes": [
+				"s|fk|public.replay_requests.replay_requests_subscription_fk",
+				"n|fk|public.replay_requests.replay_requests_subscription_fk",
+				"e|fk|public.replay_requests.replay_requests_subscription_fk",
+				"n|con|public.replay_requests.replay_requests_subscription_fk"
+			],
+			"reads": [
+				"n|tbl|public.replay_requests",
+				"n|sch|public",
+				"n|tbl|public.subscriptions",
+				"n|sch|public",
+				"n|col|public.replay_requests.subscription_id",
+				"n|col|public.replay_requests.app_id",
+				"n|col|public.subscriptions.id",
+				"n|col|public.subscriptions.app_id",
+				"e|uniqueness|public.subscriptions.app_id.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "resource_ownership"],
+			"writes": [
+				"s|fk|public.resource_ownership.resource_ownership_send_intent_id_send_intents_id_fkey",
+				"n|fk|public.resource_ownership.resource_ownership_send_intent_id_send_intents_id_fkey",
+				"e|fk|public.resource_ownership.resource_ownership_send_intent_id_send_intents_id_fkey",
+				"n|con|public.resource_ownership.resource_ownership_send_intent_id_send_intents_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.resource_ownership",
+				"n|sch|public",
+				"n|tbl|public.send_intents",
+				"n|sch|public",
+				"n|col|public.resource_ownership.send_intent_id",
+				"n|col|public.send_intents.id",
+				"e|uniqueness|public.send_intents.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "resource_ownership"],
+			"writes": [
+				"s|fk|public.resource_ownership.resource_ownership_account_scope_fk",
+				"n|fk|public.resource_ownership.resource_ownership_account_scope_fk",
+				"e|fk|public.resource_ownership.resource_ownership_account_scope_fk",
+				"n|con|public.resource_ownership.resource_ownership_account_scope_fk"
+			],
+			"reads": [
+				"n|tbl|public.resource_ownership",
+				"n|sch|public",
+				"n|tbl|public.provider_accounts",
+				"n|sch|public",
+				"n|col|public.resource_ownership.provider_account_id",
+				"n|col|public.resource_ownership.org_id",
+				"n|col|public.resource_ownership.environment",
+				"n|col|public.provider_accounts.id",
+				"n|col|public.provider_accounts.org_id",
+				"n|col|public.provider_accounts.environment",
+				"e|uniqueness|public.provider_accounts.environment.id.org_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "resource_ownership"],
+			"writes": [
+				"s|fk|public.resource_ownership.resource_ownership_app_scope_fk",
+				"n|fk|public.resource_ownership.resource_ownership_app_scope_fk",
+				"e|fk|public.resource_ownership.resource_ownership_app_scope_fk",
+				"n|con|public.resource_ownership.resource_ownership_app_scope_fk"
+			],
+			"reads": [
+				"n|tbl|public.resource_ownership",
+				"n|sch|public",
+				"n|tbl|public.applications",
+				"n|sch|public",
+				"n|col|public.resource_ownership.app_id",
+				"n|col|public.resource_ownership.org_id",
+				"n|col|public.resource_ownership.environment",
+				"n|col|public.applications.id",
+				"n|col|public.applications.org_id",
+				"n|col|public.applications.environment",
+				"e|uniqueness|public.applications.environment.id.org_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "send_intents"],
+			"writes": [
+				"s|fk|public.send_intents.send_intents_app_scope_fk",
+				"n|fk|public.send_intents.send_intents_app_scope_fk",
+				"e|fk|public.send_intents.send_intents_app_scope_fk",
+				"n|con|public.send_intents.send_intents_app_scope_fk"
+			],
+			"reads": [
+				"n|tbl|public.send_intents",
+				"n|sch|public",
+				"n|tbl|public.applications",
+				"n|sch|public",
+				"n|col|public.send_intents.app_id",
+				"n|col|public.send_intents.org_id",
+				"n|col|public.send_intents.environment",
+				"n|col|public.applications.id",
+				"n|col|public.applications.org_id",
+				"n|col|public.applications.environment",
+				"e|uniqueness|public.applications.environment.id.org_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "send_intents"],
+			"writes": [
+				"s|fk|public.send_intents.send_intents_account_scope_fk",
+				"n|fk|public.send_intents.send_intents_account_scope_fk",
+				"e|fk|public.send_intents.send_intents_account_scope_fk",
+				"n|con|public.send_intents.send_intents_account_scope_fk"
+			],
+			"reads": [
+				"n|tbl|public.send_intents",
+				"n|sch|public",
+				"n|tbl|public.provider_accounts",
+				"n|sch|public",
+				"n|col|public.send_intents.provider_account_id",
+				"n|col|public.send_intents.org_id",
+				"n|col|public.send_intents.environment",
+				"n|col|public.provider_accounts.id",
+				"n|col|public.provider_accounts.org_id",
+				"n|col|public.provider_accounts.environment",
+				"e|uniqueness|public.provider_accounts.environment.id.org_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "sources"],
+			"writes": [
+				"s|fk|public.sources.sources_account_scope_fk",
+				"n|fk|public.sources.sources_account_scope_fk",
+				"e|fk|public.sources.sources_account_scope_fk",
+				"n|con|public.sources.sources_account_scope_fk"
+			],
+			"reads": [
+				"n|tbl|public.sources",
+				"n|sch|public",
+				"n|tbl|public.provider_accounts",
+				"n|sch|public",
+				"n|col|public.sources.provider_account_id",
+				"n|col|public.sources.org_id",
+				"n|col|public.sources.environment",
+				"n|col|public.provider_accounts.id",
+				"n|col|public.provider_accounts.org_id",
+				"n|col|public.provider_accounts.environment",
+				"e|uniqueness|public.provider_accounts.environment.id.org_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "subscription_versions"],
+			"writes": [
+				"s|fk|public.subscription_versions.subscription_versions_subscription_fk",
+				"n|fk|public.subscription_versions.subscription_versions_subscription_fk",
+				"e|fk|public.subscription_versions.subscription_versions_subscription_fk",
+				"n|con|public.subscription_versions.subscription_versions_subscription_fk"
+			],
+			"reads": [
+				"n|tbl|public.subscription_versions",
+				"n|sch|public",
+				"n|tbl|public.subscriptions",
+				"n|sch|public",
+				"n|col|public.subscription_versions.subscription_id",
+				"n|col|public.subscription_versions.app_id",
+				"n|col|public.subscriptions.id",
+				"n|col|public.subscriptions.app_id",
+				"e|uniqueness|public.subscriptions.app_id.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "subscription_versions"],
+			"writes": [
+				"s|fk|public.subscription_versions.subscription_versions_destination_fk",
+				"n|fk|public.subscription_versions.subscription_versions_destination_fk",
+				"e|fk|public.subscription_versions.subscription_versions_destination_fk",
+				"n|con|public.subscription_versions.subscription_versions_destination_fk"
+			],
+			"reads": [
+				"n|tbl|public.subscription_versions",
+				"n|sch|public",
+				"n|tbl|public.destinations",
+				"n|sch|public",
+				"n|col|public.subscription_versions.destination_id",
+				"n|col|public.subscription_versions.app_id",
+				"n|col|public.destinations.id",
+				"n|col|public.destinations.app_id",
+				"e|uniqueness|public.destinations.app_id.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "subscriptions"],
+			"writes": [
+				"s|fk|public.subscriptions.subscriptions_app_scope_fk",
+				"n|fk|public.subscriptions.subscriptions_app_scope_fk",
+				"e|fk|public.subscriptions.subscriptions_app_scope_fk",
+				"n|con|public.subscriptions.subscriptions_app_scope_fk"
+			],
+			"reads": [
+				"n|tbl|public.subscriptions",
+				"n|sch|public",
+				"n|tbl|public.applications",
+				"n|sch|public",
+				"n|col|public.subscriptions.app_id",
+				"n|col|public.subscriptions.org_id",
+				"n|col|public.subscriptions.environment",
+				"n|col|public.applications.id",
+				"n|col|public.applications.org_id",
+				"n|col|public.applications.environment",
+				"e|uniqueness|public.applications.environment.id.org_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "subscriptions"],
+			"writes": [
+				"s|fk|public.subscriptions.subscriptions_source_scope_fk",
+				"n|fk|public.subscriptions.subscriptions_source_scope_fk",
+				"e|fk|public.subscriptions.subscriptions_source_scope_fk",
+				"n|con|public.subscriptions.subscriptions_source_scope_fk"
+			],
+			"reads": [
+				"n|tbl|public.subscriptions",
+				"n|sch|public",
+				"n|tbl|public.sources",
+				"n|sch|public",
+				"n|col|public.subscriptions.source_id",
+				"n|col|public.subscriptions.org_id",
+				"n|col|public.subscriptions.environment",
+				"n|col|public.sources.id",
+				"n|col|public.sources.org_id",
+				"n|col|public.sources.environment",
+				"e|uniqueness|public.sources.environment.id.org_id"
+			]
+		}
+	],
+	"ddl": [
+		{
+			"schema": "public",
+			"name": "applications",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "audit_log",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "deliveries",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "delivery_attempts",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "destinations",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "event_conflicts",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "event_grants",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "events",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "inbound_aliases",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "organizations",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "outbox",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "provider_accounts",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "replay_requests",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "resource_ownership",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "send_intents",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "sources",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "subscription_versions",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"name": "subscriptions",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
+			"table": "applications",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "applications",
+			"name": "org_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "applications",
+			"name": "environment",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "applications",
+			"name": "slug",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "applications",
+			"name": "status",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'active'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "applications",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "audit_log",
+			"name": "id",
+			"type": "bigint",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": {
+				"type": "always",
+				"name": "audit_log_id_seq",
+				"increment": "1",
+				"startWith": "1",
+				"minValue": "1",
+				"maxValue": "9223372036854775807",
+				"cache": 1,
+				"cycle": false
+			},
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "audit_log",
+			"name": "org_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "audit_log",
+			"name": "actor",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "audit_log",
+			"name": "action",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "audit_log",
+			"name": "target_type",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "audit_log",
+			"name": "target_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "audit_log",
+			"name": "safe_metadata",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'{}'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "audit_log",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "event_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "app_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "subscription_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "subscription_version_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "body",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "body_ref",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "state",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'pending'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "cycle",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "1",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "generation",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "1",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "attempt_count",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "0",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "due_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "lease_token",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "lease_until",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "delivered_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "last_error_code",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "delivery_attempts",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "delivery_attempts",
+			"name": "delivery_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "delivery_attempts",
+			"name": "cycle",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "delivery_attempts",
+			"name": "attempt_number",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "delivery_attempts",
+			"name": "started_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "delivery_attempts",
+			"name": "finished_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "delivery_attempts",
+			"name": "outcome",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "delivery_attempts",
+			"name": "http_status",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "delivery_attempts",
+			"name": "elapsed_ms",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "delivery_attempts",
+			"name": "error_code",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "destinations",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "destinations",
+			"name": "org_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "destinations",
+			"name": "environment",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "destinations",
+			"name": "app_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "destinations",
+			"name": "approved_host",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "destinations",
+			"name": "enabled",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "true",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "destinations",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "event_conflicts",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "event_conflicts",
+			"name": "event_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "event_conflicts",
+			"name": "new_digest",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "event_conflicts",
+			"name": "restricted_payload_ref",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "event_conflicts",
+			"name": "detected_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "event_grants",
+			"name": "event_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "event_grants",
+			"name": "app_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "event_grants",
+			"name": "org_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "event_grants",
+			"name": "environment",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "event_grants",
+			"name": "projection_policy",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'standard'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "event_grants",
+			"name": "granted_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "source_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "provider_account_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "org_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "environment",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "external_key",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "native_type",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "event_type",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "occurred_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "received_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "raw_digest",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "normalized_digest",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "raw_payload",
+			"type": "bytea",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "payload_ref",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "schema_version",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "routing_state",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'pending'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "quarantine_reason",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "inbound_aliases",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "inbound_aliases",
+			"name": "provider_account_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "inbound_aliases",
+			"name": "org_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "inbound_aliases",
+			"name": "environment",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "inbound_aliases",
+			"name": "app_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "inbound_aliases",
+			"name": "address",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "inbound_aliases",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "organizations",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "organizations",
+			"name": "name",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "organizations",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "outbox",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "outbox",
+			"name": "kind",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "outbox",
+			"name": "entity_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "outbox",
+			"name": "generation",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "1",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "outbox",
+			"name": "available_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "outbox",
+			"name": "completed_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "outbox",
+			"name": "dispatch_version",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "1",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "outbox",
+			"name": "relay_token",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "outbox",
+			"name": "relay_lease_until",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "outbox",
+			"name": "next_dispatch_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "outbox",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "provider_accounts",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "provider_accounts",
+			"name": "org_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "provider_accounts",
+			"name": "environment",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "provider_accounts",
+			"name": "provider",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "provider_accounts",
+			"name": "external_account_ref",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "provider_accounts",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "replay_requests",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "replay_requests",
+			"name": "org_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "replay_requests",
+			"name": "environment",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "replay_requests",
+			"name": "app_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "replay_requests",
+			"name": "subscription_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "replay_requests",
+			"name": "delivery_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "replay_requests",
+			"name": "idempotency_key",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "replay_requests",
+			"name": "request_digest",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "replay_requests",
+			"name": "cycle",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "replay_requests",
+			"name": "reason",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "replay_requests",
+			"name": "requested_by",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "replay_requests",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "resource_ownership",
+			"name": "provider_account_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "resource_ownership",
+			"name": "org_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "resource_ownership",
+			"name": "environment",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "resource_ownership",
+			"name": "resource_kind",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "resource_ownership",
+			"name": "external_resource_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "resource_ownership",
+			"name": "app_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "resource_ownership",
+			"name": "send_intent_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "resource_ownership",
+			"name": "confirmed_by",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "resource_ownership",
+			"name": "bound_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "send_intents",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "send_intents",
+			"name": "app_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "send_intents",
+			"name": "org_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "send_intents",
+			"name": "environment",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "send_intents",
+			"name": "provider_account_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "send_intents",
+			"name": "request_key",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "send_intents",
+			"name": "provider_email_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "send_intents",
+			"name": "correlation_token_digest",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "send_intents",
+			"name": "state",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'created'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "send_intents",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "sources",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "sources",
+			"name": "provider_account_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "sources",
+			"name": "org_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "sources",
+			"name": "environment",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "sources",
+			"name": "public_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "sources",
+			"name": "secret_ref",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "sources",
+			"name": "status",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'active'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "sources",
+			"name": "upstream_endpoint_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "sources",
+			"name": "enabled_types",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 1,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "sources",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription_versions",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription_versions",
+			"name": "subscription_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription_versions",
+			"name": "app_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription_versions",
+			"name": "revision",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription_versions",
+			"name": "destination_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription_versions",
+			"name": "url",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription_versions",
+			"name": "filter_json",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'{}'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription_versions",
+			"name": "projection",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'standard'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription_versions",
+			"name": "secret_ref",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription_versions",
+			"name": "retry_policy",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'{}'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscription_versions",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscriptions",
+			"name": "id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "gen_random_uuid()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscriptions",
+			"name": "app_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscriptions",
+			"name": "org_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscriptions",
+			"name": "environment",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscriptions",
+			"name": "source_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscriptions",
+			"name": "enabled",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "true",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscriptions",
+			"name": "active_version_id",
+			"type": "uuid",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "subscriptions",
+			"name": "created_at",
+			"type": "timestamp with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "audit_log",
+			"name": "audit_log_org_time_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "org_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "created_at",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "deliveries_due_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "state",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "due_at",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": "\"state\" in ('pending', 'retry_scheduled')",
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "deliveries_active_lease_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "lease_until",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": "\"state\" = 'leased'",
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "deliveries_app_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "app_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "created_at",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "event_grants",
+			"name": "event_grants_app_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "app_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "granted_at",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "events_account_type_time_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "provider_account_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "event_type",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "received_at",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "events_routing_time_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "routing_state",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "received_at",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "outbox",
+			"name": "outbox_pending_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "available_at",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": "\"completed_at\" is null",
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "resource_ownership",
+			"name": "resource_ownership_app_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "app_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "subscriptions",
+			"name": "subscriptions_source_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "source_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "applications",
+			"name": "applications_org_id_organizations_id_fkey",
+			"nameExplicit": false,
+			"columns": ["org_id"],
+			"schemaTo": "public",
+			"tableTo": "organizations",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "audit_log",
+			"name": "audit_log_org_id_organizations_id_fkey",
+			"nameExplicit": false,
+			"columns": ["org_id"],
+			"schemaTo": "public",
+			"tableTo": "organizations",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "deliveries_grant_fk",
+			"nameExplicit": true,
+			"columns": ["event_id", "app_id"],
+			"schemaTo": "public",
+			"tableTo": "event_grants",
+			"columnsTo": ["event_id", "app_id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "deliveries_subscription_app_fk",
+			"nameExplicit": true,
+			"columns": ["subscription_id", "app_id"],
+			"schemaTo": "public",
+			"tableTo": "subscriptions",
+			"columnsTo": ["id", "app_id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "deliveries_version_fk",
+			"nameExplicit": true,
+			"columns": ["subscription_version_id", "subscription_id"],
+			"schemaTo": "public",
+			"tableTo": "subscription_versions",
+			"columnsTo": ["id", "subscription_id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "delivery_attempts",
+			"name": "delivery_attempts_delivery_id_deliveries_id_fkey",
+			"nameExplicit": false,
+			"columns": ["delivery_id"],
+			"schemaTo": "public",
+			"tableTo": "deliveries",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "destinations",
+			"name": "destinations_app_scope_fk",
+			"nameExplicit": true,
+			"columns": ["app_id", "org_id", "environment"],
+			"schemaTo": "public",
+			"tableTo": "applications",
+			"columnsTo": ["id", "org_id", "environment"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "event_conflicts",
+			"name": "event_conflicts_event_id_events_id_fkey",
+			"nameExplicit": false,
+			"columns": ["event_id"],
+			"schemaTo": "public",
+			"tableTo": "events",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "event_grants",
+			"name": "event_grants_event_scope_fk",
+			"nameExplicit": true,
+			"columns": ["event_id", "org_id", "environment"],
+			"schemaTo": "public",
+			"tableTo": "events",
+			"columnsTo": ["id", "org_id", "environment"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "event_grants",
+			"name": "event_grants_app_scope_fk",
+			"nameExplicit": true,
+			"columns": ["app_id", "org_id", "environment"],
+			"schemaTo": "public",
+			"tableTo": "applications",
+			"columnsTo": ["id", "org_id", "environment"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "events_source_account_fk",
+			"nameExplicit": true,
+			"columns": ["source_id", "provider_account_id"],
+			"schemaTo": "public",
+			"tableTo": "sources",
+			"columnsTo": ["id", "provider_account_id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "events_source_scope_fk",
+			"nameExplicit": true,
+			"columns": ["source_id", "org_id", "environment"],
+			"schemaTo": "public",
+			"tableTo": "sources",
+			"columnsTo": ["id", "org_id", "environment"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "inbound_aliases",
+			"name": "inbound_aliases_account_scope_fk",
+			"nameExplicit": true,
+			"columns": ["provider_account_id", "org_id", "environment"],
+			"schemaTo": "public",
+			"tableTo": "provider_accounts",
+			"columnsTo": ["id", "org_id", "environment"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "inbound_aliases",
+			"name": "inbound_aliases_app_scope_fk",
+			"nameExplicit": true,
+			"columns": ["app_id", "org_id", "environment"],
+			"schemaTo": "public",
+			"tableTo": "applications",
+			"columnsTo": ["id", "org_id", "environment"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "provider_accounts",
+			"name": "provider_accounts_org_id_organizations_id_fkey",
+			"nameExplicit": false,
+			"columns": ["org_id"],
+			"schemaTo": "public",
+			"tableTo": "organizations",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "replay_requests",
+			"name": "replay_requests_delivery_id_deliveries_id_fkey",
+			"nameExplicit": false,
+			"columns": ["delivery_id"],
+			"schemaTo": "public",
+			"tableTo": "deliveries",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "replay_requests",
+			"name": "replay_requests_app_scope_fk",
+			"nameExplicit": true,
+			"columns": ["app_id", "org_id", "environment"],
+			"schemaTo": "public",
+			"tableTo": "applications",
+			"columnsTo": ["id", "org_id", "environment"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "replay_requests",
+			"name": "replay_requests_subscription_fk",
+			"nameExplicit": true,
+			"columns": ["subscription_id", "app_id"],
+			"schemaTo": "public",
+			"tableTo": "subscriptions",
+			"columnsTo": ["id", "app_id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "resource_ownership",
+			"name": "resource_ownership_send_intent_id_send_intents_id_fkey",
+			"nameExplicit": false,
+			"columns": ["send_intent_id"],
+			"schemaTo": "public",
+			"tableTo": "send_intents",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "resource_ownership",
+			"name": "resource_ownership_account_scope_fk",
+			"nameExplicit": true,
+			"columns": ["provider_account_id", "org_id", "environment"],
+			"schemaTo": "public",
+			"tableTo": "provider_accounts",
+			"columnsTo": ["id", "org_id", "environment"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "resource_ownership",
+			"name": "resource_ownership_app_scope_fk",
+			"nameExplicit": true,
+			"columns": ["app_id", "org_id", "environment"],
+			"schemaTo": "public",
+			"tableTo": "applications",
+			"columnsTo": ["id", "org_id", "environment"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "send_intents",
+			"name": "send_intents_app_scope_fk",
+			"nameExplicit": true,
+			"columns": ["app_id", "org_id", "environment"],
+			"schemaTo": "public",
+			"tableTo": "applications",
+			"columnsTo": ["id", "org_id", "environment"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "send_intents",
+			"name": "send_intents_account_scope_fk",
+			"nameExplicit": true,
+			"columns": ["provider_account_id", "org_id", "environment"],
+			"schemaTo": "public",
+			"tableTo": "provider_accounts",
+			"columnsTo": ["id", "org_id", "environment"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "sources",
+			"name": "sources_account_scope_fk",
+			"nameExplicit": true,
+			"columns": ["provider_account_id", "org_id", "environment"],
+			"schemaTo": "public",
+			"tableTo": "provider_accounts",
+			"columnsTo": ["id", "org_id", "environment"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "subscription_versions",
+			"name": "subscription_versions_subscription_fk",
+			"nameExplicit": true,
+			"columns": ["subscription_id", "app_id"],
+			"schemaTo": "public",
+			"tableTo": "subscriptions",
+			"columnsTo": ["id", "app_id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "subscription_versions",
+			"name": "subscription_versions_destination_fk",
+			"nameExplicit": true,
+			"columns": ["destination_id", "app_id"],
+			"schemaTo": "public",
+			"tableTo": "destinations",
+			"columnsTo": ["id", "app_id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "subscriptions",
+			"name": "subscriptions_app_scope_fk",
+			"nameExplicit": true,
+			"columns": ["app_id", "org_id", "environment"],
+			"schemaTo": "public",
+			"tableTo": "applications",
+			"columnsTo": ["id", "org_id", "environment"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "subscriptions",
+			"name": "subscriptions_source_scope_fk",
+			"nameExplicit": true,
+			"columns": ["source_id", "org_id", "environment"],
+			"schemaTo": "public",
+			"tableTo": "sources",
+			"columnsTo": ["id", "org_id", "environment"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "RESTRICT",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "event_grants",
+			"name": "event_grants_pkey",
+			"columns": ["event_id", "app_id"],
+			"nameExplicit": true,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "resource_ownership",
+			"name": "resource_ownership_pkey",
+			"columns": ["provider_account_id", "resource_kind", "external_resource_id"],
+			"nameExplicit": true,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "applications",
+			"name": "applications_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "audit_log",
+			"name": "audit_log_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "deliveries_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "delivery_attempts",
+			"name": "delivery_attempts_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "destinations",
+			"name": "destinations_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "event_conflicts",
+			"name": "event_conflicts_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "events_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "inbound_aliases",
+			"name": "inbound_aliases_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "organizations",
+			"name": "organizations_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "outbox",
+			"name": "outbox_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "provider_accounts",
+			"name": "provider_accounts_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "replay_requests",
+			"name": "replay_requests_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "send_intents",
+			"name": "send_intents_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "sources",
+			"name": "sources_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "subscription_versions",
+			"name": "subscription_versions_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "subscriptions",
+			"name": "subscriptions_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "applications",
+			"name": "applications_org_env_slug_key",
+			"nameExplicit": true,
+			"columns": ["org_id", "environment", "slug"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "applications",
+			"name": "applications_scope_key",
+			"nameExplicit": true,
+			"columns": ["id", "org_id", "environment"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "deliveries_event_subscription_key",
+			"nameExplicit": true,
+			"columns": ["event_id", "subscription_id"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "delivery_attempts",
+			"name": "delivery_attempts_number_key",
+			"nameExplicit": true,
+			"columns": ["delivery_id", "cycle", "attempt_number"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "destinations",
+			"name": "destinations_app_host_key",
+			"nameExplicit": true,
+			"columns": ["app_id", "approved_host"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "destinations",
+			"name": "destinations_app_key",
+			"nameExplicit": true,
+			"columns": ["id", "app_id"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "events_source_external_key",
+			"nameExplicit": true,
+			"columns": ["source_id", "external_key"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "events_scope_key",
+			"nameExplicit": true,
+			"columns": ["id", "org_id", "environment"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "inbound_aliases",
+			"name": "inbound_aliases_address_key",
+			"nameExplicit": true,
+			"columns": ["provider_account_id", "address"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "outbox",
+			"name": "outbox_entity_generation_key",
+			"nameExplicit": true,
+			"columns": ["kind", "entity_id", "generation"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "provider_accounts",
+			"name": "provider_accounts_scoped_key",
+			"nameExplicit": true,
+			"columns": ["org_id", "environment", "provider", "external_account_ref"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "provider_accounts",
+			"name": "provider_accounts_scope_key",
+			"nameExplicit": true,
+			"columns": ["id", "org_id", "environment"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "replay_requests",
+			"name": "replay_requests_idempotency_key",
+			"nameExplicit": true,
+			"columns": ["app_id", "idempotency_key"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "send_intents",
+			"name": "send_intents_request_key",
+			"nameExplicit": true,
+			"columns": ["app_id", "request_key"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "send_intents",
+			"name": "send_intents_email_binding_key",
+			"nameExplicit": true,
+			"columns": ["provider_account_id", "provider_email_id"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "sources",
+			"name": "sources_account_key",
+			"nameExplicit": true,
+			"columns": ["id", "provider_account_id"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "sources",
+			"name": "sources_scope_key",
+			"nameExplicit": true,
+			"columns": ["id", "org_id", "environment"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "subscription_versions",
+			"name": "subscription_versions_revision_key",
+			"nameExplicit": true,
+			"columns": ["subscription_id", "revision"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "subscription_versions",
+			"name": "subscription_versions_subscription_key",
+			"nameExplicit": true,
+			"columns": ["id", "subscription_id"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "subscriptions",
+			"name": "subscriptions_app_key",
+			"nameExplicit": true,
+			"columns": ["id", "app_id"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "send_intents",
+			"name": "send_intents_token_digest_key",
+			"nameExplicit": true,
+			"columns": ["correlation_token_digest"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "sources",
+			"name": "sources_public_id_key",
+			"nameExplicit": true,
+			"columns": ["public_id"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
+			"table": "applications",
+			"name": "applications_environment_check",
+			"value": "\"environment\" in ('development', 'staging', 'production')",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "applications",
+			"name": "applications_status_check",
+			"value": "\"status\" in ('active', 'suspended', 'disabled')",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "applications",
+			"name": "applications_slug_check",
+			"value": "\"slug\" ~ '^[a-z0-9][a-z0-9-]{1,62}$'",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "deliveries_state_check",
+			"value": "\"state\" in ('pending', 'leased', 'retry_scheduled', 'delivered', 'dead_lettered', 'paused', 'cancelled')",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "deliveries_body_present_check",
+			"value": "\"body\" is not null or \"body_ref\" is not null",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "deliveries_counters_check",
+			"value": "\"cycle\" >= 1 and \"generation\" >= 1 and \"attempt_count\" >= 0",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "deliveries_lease_check",
+			"value": "(\"state\" = 'leased') = (\"lease_token\" is not null and \"lease_until\" is not null)",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "deliveries",
+			"name": "deliveries_delivered_check",
+			"value": "(\"state\" = 'delivered') = (\"delivered_at\" is not null)",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "delivery_attempts",
+			"name": "delivery_attempts_outcome_check",
+			"value": "\"outcome\" is null or \"outcome\" in ('delivered', 'retryable', 'dead_letter', 'paused', 'uncertain')",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "delivery_attempts",
+			"name": "delivery_attempts_status_check",
+			"value": "\"http_status\" is null or \"http_status\" between 100 and 599",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "delivery_attempts",
+			"name": "delivery_attempts_number_check",
+			"value": "\"cycle\" >= 1 and \"attempt_number\" >= 1",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "destinations",
+			"name": "destinations_host_check",
+			"value": "\"approved_host\" = lower(\"approved_host\") and \"approved_host\" !~ '[/:@\\s]'",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "events_routing_state_check",
+			"value": "\"routing_state\" in ('pending', 'routed', 'awaiting_owner', 'quarantined')",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "events_payload_present_check",
+			"value": "\"raw_payload\" is not null or \"payload_ref\" is not null",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "events_raw_digest_check",
+			"value": "\"raw_digest\" ~ '^[0-9a-f]{64}$'",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "events",
+			"name": "events_quarantine_reason_check",
+			"value": "(\"routing_state\" = 'quarantined') = (\"quarantine_reason\" is not null)",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "inbound_aliases",
+			"name": "inbound_aliases_address_check",
+			"value": "\"address\" = lower(\"address\") and \"address\" like '%_@_%'",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "outbox",
+			"name": "outbox_kind_check",
+			"value": "\"kind\" in ('route_event', 'deliver')",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "outbox",
+			"name": "outbox_versions_check",
+			"value": "\"generation\" >= 1 and \"dispatch_version\" >= 1",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "provider_accounts",
+			"name": "provider_accounts_environment_check",
+			"value": "\"environment\" in ('development', 'staging', 'production')",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "provider_accounts",
+			"name": "provider_accounts_provider_check",
+			"value": "\"provider\" ~ '^[a-z][a-z0-9-]{1,31}$'",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "replay_requests",
+			"name": "replay_requests_cycle_check",
+			"value": "\"cycle\" >= 2",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "resource_ownership",
+			"name": "resource_ownership_confirmed_by_check",
+			"value": "\"confirmed_by\" in ('correlation_token', 'trusted_send_response', 'operator_grant')",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "send_intents",
+			"name": "send_intents_state_check",
+			"value": "\"state\" in ('created', 'bound', 'failed', 'expired')",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "send_intents",
+			"name": "send_intents_digest_check",
+			"value": "\"correlation_token_digest\" ~ '^[0-9a-f]{64}$'",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "sources",
+			"name": "sources_status_check",
+			"value": "\"status\" in ('active', 'disabled')",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "sources",
+			"name": "sources_public_id_check",
+			"value": "\"public_id\" ~ '^src_[A-Za-z0-9]{16,48}$'",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "subscription_versions",
+			"name": "subscription_versions_revision_check",
+			"value": "\"revision\" >= 1",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "subscription_versions",
+			"name": "subscription_versions_url_check",
+			"value": "\"url\" ~ '^https://'",
+			"entityType": "checks"
+		}
+	]
+}

@@ -10,13 +10,13 @@ A self-hosted, provider-agnostic webhook gateway. It verifies, durably stores an
 
 Bun 1.4.5 · TypeScript 7.1.2 · Turborepo 2.11.17 · Effect 4.2.1 · `@effect/platform-bun` 4.2.1 · svix 2.11.2 · standardwebhooks 1.4.2 · oxlint 1.98.0 · oxfmt 0.83.0. Shared versions are pinned once in the root `package.json` workspace catalog.
 
-Hono, oRPC and Drizzle RC are added (and pinned) with WG-006/007.
+Hono 5.0.4 and oRPC 1.17.4 (apps/api), Drizzle ORM/Kit 1.0.0-rc.6 with Bun SQL (packages/db).
 
 ## Layout
 
 ```text
 apps/
-  api/                  public ingress + private management listeners (WG-006/013)
+  api/                  public ingress + private management listeners (WG-006); ingress pipeline WG-013
   worker/               relay, routing, delivery (HTTP transport: WG-026), recovery, retention
   fixtures/             development-only receivers and send scripts
 packages/
@@ -25,7 +25,7 @@ packages/
   config/               typed, validated runtime configuration (WG-003)
   security/             Standard Webhooks signing (WG-026), SecretStore adapters
   queue/                Effect PersistedQueue on Redis / Upstash (WG-020)
-  db/                   Drizzle schema and migrations (WG-007)
+  db/                   Drizzle schema, locked migrations, readiness check (WG-007)
   consumer/             receiving SDK (WG-030)
   testing/              signed provider fixtures
   providers/resend/     verify (WG-014), normalize (WG-015), correlation tags, ProviderAdapter
@@ -39,7 +39,8 @@ Dependencies point toward `contracts` and `core`. `core` imports no framework, s
 
 ```sh
 bun install --frozen-lockfile
-bun run infra:up            # Postgres + Redis via OrbStack (see docs/runbooks/local-development.md)
+bun run local:up            # Postgres + Redis via OrbStack, then migrations (see docs/runbooks/local-development.md)
 bun run check               # format check, lint, typecheck, unit tests
-bun run test:integration    # Redis queue contract suite (needs infra:up)
+bun run test:integration    # PostgreSQL schema tests + Redis queue contract suite (needs local:up)
+bun run dev                 # API listeners + fixture receiver
 ```

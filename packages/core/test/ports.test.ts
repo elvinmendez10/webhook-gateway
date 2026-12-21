@@ -102,7 +102,7 @@ describe("test layers", () => {
 const put = (key: string) =>
 	Effect.gen(function* () {
 		const store = yield* PayloadStore
-		return yield* store.put(key, new Uint8Array())
+		return yield* store.put(new Uint8Array(), { scope: key })
 	})
 
 describe("resource lifecycle", () => {
@@ -113,7 +113,7 @@ describe("resource lifecycle", () => {
 			Effect.acquireRelease(
 				Effect.sync(() => {
 					events.push("open pool")
-					return { put: () => Effect.succeed("ref"), get: () => Effect.succeed(Option.none()) }
+					return { put: () => Effect.succeed({ _tag: "File" as const, ref: "ref" }), get: () => Effect.succeed(new Uint8Array()) }
 				}),
 				() => Effect.sync(() => events.push("close pool")),
 			),

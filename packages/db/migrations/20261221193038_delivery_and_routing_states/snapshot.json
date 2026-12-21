@@ -1,0 +1,123 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "78448a5c-801c-4614-854e-43f1e9f7b4bb",
+	"prevIds": ["b548e62a-9906-4348-93df-b12c0c22b3e4"],
+	"footprints": [
+		{
+			"statementType": "recreate_index",
+			"statementTarget": ["index", "public", "deliveries", "deliveries_due_idx"],
+			"writes": [
+				"s|idx|public.deliveries_due_idx",
+				"n|idx|public.deliveries_due_idx",
+				"e|idx|public.deliveries_due_idx",
+				"n|rel|public.deliveries_due_idx"
+			],
+			"reads": ["n|tbl|public.deliveries", "n|sch|public", "n|col|public.deliveries.state", "n|col|public.deliveries.due_at"],
+			"sharedWrites": [],
+			"sqlHash": "4516e0cb42c50a0d"
+		},
+		{
+			"statementType": "recreate_index",
+			"statementTarget": ["index", "public", "deliveries", "deliveries_active_lease_idx"],
+			"writes": [
+				"s|idx|public.deliveries_active_lease_idx",
+				"n|idx|public.deliveries_active_lease_idx",
+				"e|idx|public.deliveries_active_lease_idx",
+				"n|rel|public.deliveries_active_lease_idx"
+			],
+			"reads": ["n|tbl|public.deliveries", "n|sch|public", "n|col|public.deliveries.lease_until"],
+			"sharedWrites": [],
+			"sqlHash": "9213b73f90280619"
+		},
+		{
+			"statementType": "alter_check",
+			"statementTarget": ["table", "public", "deliveries"],
+			"writes": ["s|ck|public.deliveries.deliveries_state_check"],
+			"reads": ["n|tbl|public.deliveries", "n|sch|public", "n|col|public.deliveries.state", "e|col|public.deliveries.state"],
+			"sqlHash": "29c67c390fc94016"
+		},
+		{
+			"statementType": "alter_check",
+			"statementTarget": ["table", "public", "deliveries"],
+			"writes": ["s|ck|public.deliveries.deliveries_lease_check"],
+			"reads": [
+				"n|tbl|public.deliveries",
+				"n|sch|public",
+				"n|col|public.deliveries.state",
+				"n|col|public.deliveries.lease_token",
+				"n|col|public.deliveries.lease_until",
+				"e|col|public.deliveries.state",
+				"e|col|public.deliveries.lease_token",
+				"e|col|public.deliveries.lease_until"
+			],
+			"sqlHash": "90a19cc0ee0b5369"
+		},
+		{
+			"statementType": "alter_check",
+			"statementTarget": ["table", "public", "events"],
+			"writes": ["s|ck|public.events.events_routing_state_check"],
+			"reads": ["n|tbl|public.events", "n|sch|public", "n|col|public.events.routing_state", "e|col|public.events.routing_state"],
+			"sqlHash": "49a7d793b708aea5"
+		},
+		{
+			"statementType": "alter_check",
+			"statementTarget": ["table", "public", "events"],
+			"writes": ["s|ck|public.events.events_quarantine_reason_check"],
+			"reads": [
+				"n|tbl|public.events",
+				"n|sch|public",
+				"n|col|public.events.routing_state",
+				"n|col|public.events.quarantine_reason",
+				"e|col|public.events.routing_state",
+				"e|col|public.events.quarantine_reason"
+			],
+			"sqlHash": "1d868b6333505952"
+		}
+	],
+	"deltas": [
+		{
+			"op": "alter",
+			"key": "indexes\u0000[\"public\",\"deliveries_due_idx\"]",
+			"set": {
+				"where": "\"state\" in ('pending', 'retrying')"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "indexes\u0000[\"public\",\"deliveries_active_lease_idx\"]",
+			"set": {
+				"where": "\"state\" = 'processing'"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "checks\u0000[\"public\",\"deliveries\",\"deliveries_state_check\"]",
+			"set": {
+				"value": "\"state\" in ('pending', 'processing', 'retrying', 'delivered', 'dead_letter', 'cancelled')"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "checks\u0000[\"public\",\"deliveries\",\"deliveries_lease_check\"]",
+			"set": {
+				"value": "(\"state\" = 'processing') = (\"lease_token\" is not null and \"lease_until\" is not null)"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "checks\u0000[\"public\",\"events\",\"events_routing_state_check\"]",
+			"set": {
+				"value": "\"routing_state\" in ('pending', 'routed', 'ignored', 'unresolved', 'quarantined')"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "checks\u0000[\"public\",\"events\",\"events_quarantine_reason_check\"]",
+			"set": {
+				"value": "\"routing_state\" not in ('quarantined', 'unresolved') or \"quarantine_reason\" is not null"
+			}
+		}
+	]
+}
