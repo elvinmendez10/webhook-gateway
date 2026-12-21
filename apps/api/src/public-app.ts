@@ -50,6 +50,3 @@ export const makePublicApp = (deps: PublicAppDeps) => {
 	app.onError(() => json(500, { error: "internal_error" }))
 	return app
 }
-
-/** Placeholder until the WG-013 ingress pipeline lands: refuse durably-unsafe acceptance. */
-export const ingressNotEnabled = async () => json(503, { error: "ingress_unavailable" })

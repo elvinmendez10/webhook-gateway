@@ -23,6 +23,31 @@ bun run dev                         # API (public :3000, management :3001) + fix
 
 To generate secrets: `openssl rand -hex 24`. `.env` and `.local/` are git-ignored; never commit them.
 
+## Register a source (WG-008)
+
+```sh
+bun run gw:bootstrap --org "AI Robotix" --env development --app agt-engine \
+  --provider resend --account resend-dev --secret-ref resend/dev/webhook
+```
+
+It creates or reuses the organization, application and provider account, creates a source with a random public id, and prints:
+
+- the **ingress URL** to register at the provider (`<PUBLIC_BASE_URL>/hooks/resend/src_…`);
+- the **environment variable** for the provider's signing secret (e.g. `SECRET_RESEND_DEV_WEBHOOK`).
+
+Secrets are never printed or stored in the database.
+
+- **Rotation:** list the new value first and the old one second, space-separated, until the provider has switched.
+- **Emergency revocation:** point the source at a new secret ref, or disable it.
+
+## Required secrets
+
+| Variable                          | Purpose                                                                                                                             |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `SECRET_PAYLOADS_ENCRYPTION_KEYS` | `k1:<base64 32 bytes>` (`echo "k1:$(openssl rand -base64 32)"`); new key first during rotation. The API refuses to start without it |
+| `SECRET_MANAGEMENT_API_TOKEN`     | Bearer token for the management listener                                                                                            |
+| `SECRET_<REF>`                    | One per source signing secret, as printed by `gw:bootstrap`                                                                         |
+
 ## Database migrations
 
 ```sh

@@ -7,7 +7,14 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { Effect } from "effect"
 import { makeProviderRegistry } from "@webhook-gateway/core"
 import { makeResendAdapter } from "@webhook-gateway/provider-resend"
-import { isTrustedAddress, makeManagementApp, makePublicApp, startListeners, type HealthProbes, type IngressRequest } from "../src/index.ts"
+import {
+	isTrustedAddress,
+	makeManagementApp,
+	makePublicApp,
+	startListeners,
+	type HealthProbes,
+	type IngressRequest,
+} from "../../src/index.ts"
 
 const TOKEN = "mgmt-token-for-tests-only-0123456789"
 const registry = makeProviderRegistry([makeResendAdapter({ maxBodyBytes: 1024 })])

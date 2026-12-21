@@ -1,19 +1,22 @@
 /**
- * API composition root (WG-006): `bun run --cwd apps/api start` or `bun run dev` at the root.
+ * API composition root (WG-006/013): `bun run --cwd apps/api start` or `bun run dev` at the root.
  * Starts the public ingress listener and the private management listener as separate servers.
- * Startup never runs migrations; readiness reports whether the schema is current.
+ * Startup never runs migrations; readiness reports whether the schema is current. Missing required
+ * secrets (payload encryption keys) stop startup with a clear message instead of failing per request.
  */
 import { RedisClient, SQL } from "bun"
 import { constants } from "node:fs"
 import { access, mkdir } from "node:fs/promises"
-import { Cause, Effect, Redacted } from "effect"
+import { Cause, Effect, ManagedRuntime, Redacted } from "effect"
 import { loadConfig } from "@webhook-gateway/config"
 import { makeProviderRegistry, SecretStore } from "@webhook-gateway/core"
 import { checkSchemaReady } from "@webhook-gateway/db"
 import { makeResendAdapter } from "@webhook-gateway/provider-resend"
 import { envSecretStoreLayer, fileSecretStoreLayer } from "@webhook-gateway/security"
 import { makeManagementApp } from "./management-app.ts"
-import { ingressNotEnabled, makePublicApp } from "./public-app.ts"
+import { makeIngressHandler } from "./ingress.ts"
+import { makeIngressLayer } from "./live.ts"
+import { makePublicApp } from "./public-app.ts"
 import { startListeners } from "./server.ts"
 import type { CheckStatus } from "./types.ts"
 
@@ -68,12 +71,31 @@ const probes = {
 	},
 }
 
-const registry = makeProviderRegistry([makeResendAdapter({ maxBodyBytes: config.limits.resendMaxBodyBytes })])
+const adapters = [makeResendAdapter({ maxBodyBytes: config.limits.resendMaxBodyBytes })]
+const registry = makeProviderRegistry(adapters)
+const ingressRuntime = ManagedRuntime.make(
+	makeIngressLayer({
+		databaseUrl: Redacted.value(config.databaseUrl),
+		payloads: { directory: config.payloadDirectory },
+		secretLayer,
+		adapters,
+	}),
+)
+const startupExit = await ingressRuntime.runPromiseExit(Effect.void)
+if (startupExit._tag === "Failure") {
+	const error = Cause.squash(startupExit.cause)
+	const tag = (error as { _tag?: string })._tag
+	fail(
+		tag === "SecretUnavailable"
+			? `required secret is not configured: ${(error as { secretRef?: string }).secretRef} (see .env.example)`
+			: `ingress dependencies failed to start: ${error instanceof Error ? error.message : String(tag ?? "unknown")}`,
+	)
+}
 const providerCeiling = Math.max(config.limits.resendMaxBodyBytes, 1024)
 
 const servers = startListeners({
 	public: {
-		app: makePublicApp({ registry, probes, ingress: ingressNotEnabled }),
+		app: makePublicApp({ registry, probes, ingress: makeIngressHandler({ runtime: ingressRuntime }) }),
 		hostname: config.publicListener.host,
 		port: config.publicListener.port,
 		maxRequestBodySize: providerCeiling,
@@ -108,6 +130,7 @@ const shutdown = async (signal: string) => {
 	stopping = true
 	console.log(JSON.stringify({ level: "info", msg: "shutting down", signal }))
 	await servers.stop()
+	await ingressRuntime.dispose()
 	redis?.close()
 	await sql.close()
 	process.exit(0)
