@@ -52,3 +52,12 @@ bun run check               # format check, lint, typecheck, unit tests
 bun run test:integration    # PostgreSQL schema tests + Redis queue contract suite (needs local:up)
 bun run dev                 # API listeners + fixture receiver
 ```
+
+## Release and migration
+
+- [Deploy the API and worker](docs/runbooks/self-hosting.md) with separate runtime credentials.
+- [Verify signed sandbox traffic](docs/runbooks/provider-onboarding.md) before changing provider endpoints.
+- [Register an app, move a pilot and roll back](docs/runbooks/provider-cutover.md) using the existing shared sources.
+- [Review measured local results](docs/runbooks/release-evidence.md) or run `bun run release:check` with Docker Compose and OpenSSL. The rehearsal creates and removes a dedicated stack.
+
+The ElevenLabs adapter also recognizes [voice lifecycle events](https://elevenlabs.io/docs/eleven-api/resources/webhooks) for removal notices, withdrawals and immediate removals. Each requires an explicit voice binding. Event identity includes the type, voice ID and provider timestamp so later notices remain independent.

@@ -16,7 +16,7 @@ const dev = {
 const prod = {
 	NODE_ENV: "production",
 	PUBLIC_BASE_URL: "https://hooks.example.com",
-	DATABASE_URL: "postgresql://gateway:S3cr3tPr0dPassw0rd@db.internal:5432/gateway",
+	DATABASE_URL: "postgresql://gateway:S3cr3tPr0dPassw0rd@db.internal:5432/gateway?sslmode=verify-full",
 	REDIS_URL: "rediss://default:UPSTASH_TOKEN_VALUE@x.upstash.io:6379",
 	QUEUE_PREFIX: "webhook-gateway-prod",
 }
@@ -84,6 +84,16 @@ describe("invalid configuration", () => {
 		expect(await issuesOf({ ...dev, PUBLIC_PORT: "70000" })).toContain("PUBLIC_PORT")
 	})
 
+	test("production rejects development credentials and missing management secrets without printing them", async () => {
+		expect(Exit.isSuccess(await load(prod))).toBe(true)
+		expect(await issuesOf({ ...prod, DATABASE_URL: prod.DATABASE_URL.replace("verify-full", "disable") })).toContain("DATABASE_URL")
+		expect(await issuesOf({ ...prod, DATABASE_URL: dev.DATABASE_URL })).toContain("DATABASE_URL")
+		expect(await issuesOf({ ...prod, REDIS_URL: "rediss://default:replace-this@queue.internal:6379" })).toContain("REDIS_URL")
+		expect(await issuesOf(prod, "api")).toContain("SECRET_MANAGEMENT_API_TOKEN")
+		const message = await issuesOf({ ...prod, SECRET_RESEND_WEBHOOK: "replace-with-secret" })
+		expect(message).toContain("SECRET_RESEND_WEBHOOK")
+		expect(message).not.toContain("replace-with-secret")
+	})
 	test("ranges and relationships are enforced", async () => {
 		expect(await issuesOf({ ...dev, DELIVERY_TIMEOUT_MS: "10000", DELIVERY_LEASE_MS: "15000" })).toContain("DELIVERY_LEASE_MS")
 		expect(await issuesOf({ ...dev, MAX_DELIVERY_ATTEMPTS: "abc" })).toContain("MAX_DELIVERY_ATTEMPTS")

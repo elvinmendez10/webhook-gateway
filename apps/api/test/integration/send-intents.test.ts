@@ -123,6 +123,14 @@ afterAll(async () => {
 })
 
 describe("authentication", () => {
+	test("a suspended app cannot use an otherwise valid API key", async () => {
+		await sql`update applications set status='suspended' where id=${appId}`
+		try {
+			expect((await call("/v1/send-intents", { provider: "resend", idempotencyKey: "suspended" })).status).toBe(401)
+		} finally {
+			await sql`update applications set status='active' where id=${appId}`
+		}
+	})
 	test("app keys are required, verified, and revocable; only the digest is stored", async () => {
 		expect((await call("/v1/send-intents", { provider: "resend", idempotencyKey: "k" }, "")).status).toBe(401)
 		expect(

@@ -50,6 +50,7 @@ export interface WorkerDeps {
 	readonly signingSecrets: (secretRef: string) => Effect.Effect<ReadonlyArray<Redacted.Redacted<string>>, unknown>
 	readonly send: (request: DeliveryRequest) => Effect.Effect<TransportResult, TransportConfigError>
 	readonly log: LogSink
+	readonly onRelaySuccess?: () => void
 	readonly now?: () => Date
 	readonly random?: () => number
 }
@@ -206,6 +207,7 @@ export const runWorker = (deps: WorkerDeps, options: WorkerOptions) =>
 				yield* releaseRelay(deps.db, { workIds: failed, relayToken })
 				return yield* Effect.fail(new Error(`queue offer failed for ${failed.length} item(s)`))
 			}
+			deps.onRelaySuccess?.()
 		})
 
 		const consumer = (name: string, queue: typeof routeQueue, handle: (workId: string) => Effect.Effect<unknown, unknown>) =>

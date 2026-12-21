@@ -1,0 +1,58 @@
+# Supply a protected runtime env file. PostgreSQL and TLS Redis are external in production.
+x-runtime: &runtime
+  image: ${GATEWAY_IMAGE:?set GATEWAY_IMAGE to a versioned image}
+  environment: &runtime-env
+    NODE_ENV: production
+    PUBLIC_HOST: 0.0.0.0
+    PUBLIC_PORT: "3000"
+    MANAGEMENT_HOST: 127.0.0.1
+    PAYLOAD_DIRECTORY: /var/lib/gateway/payloads
+  user: "1000:1000"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=32m"]
+  stop_grace_period: 75s
+
+services:
+  migrate:
+    <<: *runtime
+    env_file: ["${GATEWAY_MIGRATE_ENV:?provide a protected migrate env file}"]
+    command: ["packages/db/scripts/migrate.ts"]
+    restart: "no"
+  api:
+    <<: *runtime
+    env_file: ["${GATEWAY_API_ENV:?provide a protected api env file}"]
+    command: ["apps/api/src/main.ts"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${GATEWAY_HTTP_PORT:-3000}:3000"
+    volumes: ["payloads:/var/lib/gateway/payloads"]
+    healthcheck:
+      test: ["CMD", "bun", "-e", "process.exit((await fetch('http://127.0.0.1:3000/health/ready')).ok ? 0 : 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+  worker:
+    <<: *runtime
+    env_file: ["${GATEWAY_WORKER_ENV:?provide a protected worker env file}"]
+    environment:
+      <<: *runtime-env
+      WORKER_HEARTBEAT_PATH: /tmp/relay-heartbeat
+    healthcheck:
+      test:
+        ["CMD", "bun", "-e", "const t=Number(await Bun.file('/tmp/relay-heartbeat').text()); process.exit(Date.now()-t < 90000 ? 0 : 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    command: ["apps/worker/src/main.ts"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+    volumes: ["payloads:/var/lib/gateway/payloads"]
+volumes:
+  payloads: {}

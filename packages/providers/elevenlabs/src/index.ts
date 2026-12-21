@@ -16,6 +16,7 @@ export const ELEVENLABS_PROVIDER = "elevenlabs" as const
 const provider = ELEVENLABS_PROVIDER as ProviderName
 const record = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v)
 const id = (v: unknown): v is string => typeof v === "string" && /^[a-zA-Z0-9_-]{1,200}$/.test(v)
+const unixTime = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 253402300799
 const parse = (body: Uint8Array): unknown => {
 	try {
 		return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body))
@@ -26,17 +27,32 @@ const parse = (body: Uint8Array): unknown => {
 
 function validate(value: unknown) {
 	if (value === undefined) return { reason: "invalid_json", paths: [] } as const
-	if (
-		!record(value) ||
-		!id(value.type) ||
-		typeof value.event_timestamp !== "number" ||
-		!Number.isSafeInteger(value.event_timestamp) ||
-		value.event_timestamp < 0 ||
-		value.event_timestamp > 253402300799 ||
-		!record(value.data)
-	)
+	if (!record(value) || !id(value.type) || !unixTime(value.event_timestamp) || !record(value.data))
 		return { reason: "invalid_envelope", paths: ["type", "event_timestamp", "data"] } as const
-	const { type, data } = value
+	const { type, data, event_timestamp: time } = value
+	if (type === "voice_removal_notice" || type === "voice_removal_notice_withdrawn" || type === "voice_removed") {
+		const voice = data.voice_id
+		if (!id(voice)) return { reason: "invalid_schema", paths: ["data.voice_id"] } as const
+		if (type === "voice_removal_notice" && !unixTime(data.future_removal_timestamp))
+			return { reason: "invalid_schema", paths: ["data.future_removal_timestamp"] } as const
+		if (
+			data.suggested_voices !== undefined &&
+			(!Array.isArray(data.suggested_voices) ||
+				data.suggested_voices.length > 3 ||
+				!data.suggested_voices.every((pair) => Array.isArray(pair) && pair.length === 2 && pair.every((v) => typeof v === "string")))
+		)
+			return { reason: "invalid_schema", paths: ["data.suggested_voices"] } as const
+		// A voice can receive multiple separate removal notices. Suggested alternatives never confer ownership.
+		return {
+			type,
+			data,
+			time,
+			family: "voice",
+			subject: "voices/" + voice,
+			identity: type + ":" + voice + ":" + time,
+			hints: [{ kind: "provider_resource", resourceKind: "voice", externalId: voice }],
+		} as const
+	}
 	const { agent_id: agent, conversation_id: conversation } = data
 	if (!id(agent) || !id(conversation)) return { reason: "invalid_schema", paths: ["data.agent_id", "data.conversation_id"] } as const
 	switch (type) {
@@ -60,7 +76,18 @@ function validate(value: unknown) {
 		default:
 			return { reason: "unknown_type", paths: ["type"] } as const
 	}
-	return { type, data, agent, conversation, time: value.event_timestamp } as const
+	return {
+		type,
+		data,
+		time,
+		family: "conversation",
+		subject: "conversations/" + conversation,
+		identity: type + ":" + conversation,
+		hints: [
+			{ kind: "provider_resource", resourceKind: "conversation", externalId: conversation },
+			{ kind: "provider_resource", resourceKind: "agent", externalId: agent },
+		],
+	} as const
 }
 
 export const makeElevenLabsAdapter = ({ maxBodyBytes = 64 * 1024 * 1024 } = {}): ProviderAdapter<SecretStore> => {
@@ -78,7 +105,7 @@ export const makeElevenLabsAdapter = ({ maxBodyBytes = 64 * 1024 * 1024 } = {}):
 				cache.set(body, parsed)
 				// Invalid signed input must never reserve a valid conversation's identity.
 				const externalKey = (
-					"reason" in parsed ? "quarantine:" + createHash("sha256").update(body).digest("hex") : parsed.type + ":" + parsed.conversation
+					"reason" in parsed ? "quarantine:" + createHash("sha256").update(body).digest("hex") : parsed.identity
 				) as ExternalKey
 				return { body, signedAt, externalKey }
 			}),
@@ -95,14 +122,11 @@ export const makeElevenLabsAdapter = ({ maxBodyBytes = 64 * 1024 * 1024 } = {}):
 						...common,
 						providerEventType: parsed.type,
 						eventType: "com.elevenlabs." + parsed.type,
-						family: "conversation",
-						subject: "conversations/" + parsed.conversation,
+						family: parsed.family,
+						subject: parsed.subject,
 						occurredAt: new Date(parsed.time * 1000).toISOString() as UtcTimestamp,
 						data: parsed.data,
-						hints: [
-							{ kind: "provider_resource", resourceKind: "conversation", externalId: parsed.conversation },
-							{ kind: "provider_resource", resourceKind: "agent", externalId: parsed.agent },
-						],
+						hints: parsed.hints,
 					},
 				}
 			}),

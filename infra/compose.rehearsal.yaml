@@ -1,0 +1,48 @@
+# Used only by bun run release:check under a disposable, random project name.
+services:
+  db:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment:
+      POSTGRES_USER: gateway
+      POSTGRES_DB: rehearsal
+      POSTGRES_PASSWORD: ${REHEARSAL_PASSWORD:?}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "gateway", "-d", "rehearsal"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  queue:
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  migrate:
+    environment: { NODE_ENV: test }
+    depends_on:
+      db: { condition: service_healthy }
+  api:
+    environment: { NODE_ENV: test }
+  operator:
+    image: ${GATEWAY_IMAGE:?}
+    env_file: ["${GATEWAY_MIGRATE_ENV:?}"]
+    command: ["-e", "setInterval(() => {}, 60000)"]
+    volumes:
+      - "../packages/db/test/rehearsal/seed.ts:/gateway/packages/db/test/rehearsal/seed.ts:ro"
+  worker:
+    environment:
+      NODE_ENV: test
+      NODE_EXTRA_CA_CERTS: /tmp/receiver.pem
+    volumes:
+      - "${REHEARSAL_DIR:?}/receiver.pem:/tmp/receiver.pem:ro"
+  receiver:
+    image: ${GATEWAY_IMAGE:?}
+    command: ["/receiver.ts"]
+    environment:
+      RECEIVER_KEY: ${RECEIVER_KEY:?}
+      AUDIO_KEY: ${AUDIO_KEY:?}
+    volumes:
+      - "../apps/fixtures/scripts/rehearsal-receiver.ts:/receiver.ts:ro"
+      - "${REHEARSAL_DIR:?}/receiver.pem:/receiver.pem:ro"
+      - "${REHEARSAL_DIR:?}/receiver.key:/receiver.key:ro"

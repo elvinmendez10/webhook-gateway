@@ -22,13 +22,13 @@
 		"@webhook-gateway/provider-resend": "workspace:*",
 		"@webhook-gateway/queue": "workspace:*",
 		"@webhook-gateway/security": "workspace:*",
+		"drizzle-orm": "1.0.0-rc.6",
 		"effect": "catalog:"
 	},
 	"devDependencies": {
 		"@types/bun": "catalog:",
 		"@webhook-gateway/consumer": "workspace:*",
 		"@webhook-gateway/testing": "workspace:*",
-		"drizzle-orm": "1.0.0-rc.6",
 		"standardwebhooks": "catalog:",
 		"typescript": "catalog:"
 	}

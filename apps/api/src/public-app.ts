@@ -27,11 +27,26 @@ export const makePublicApp = (deps: PublicAppDeps) => {
 		return json(ready ? 200 : 503, { status: ready ? "ready" : "not_ready", checks: { database, payloadStore }, degraded: { redis } })
 	})
 
+	// Reserve capacity before buffering even a chunked body. A busy audio source must
+	// not consume the independent email budget. This is per process, across all source IDs.
+	const reservations = new Map<string, number>()
 	app.post("/hooks/:provider/:sourceId", async (c, next) => {
 		const adapter = deps.registry.get(c.req.param("provider"))
 		if (adapter._tag === "None") return json(404, { error: "not_found" })
 		// Bounded read per provider, counting actual bytes (also without Content-Length).
-		return bodyLimit({ maxSize: adapter.value.maxBodyBytes, onError: () => json(413, { error: "payload_too_large" }) })(c, next)
+		const { provider, maxBodyBytes } = adapter.value
+		const active = reservations.get(provider) ?? 0
+		const slots = Math.max(1, Math.min(64, Math.floor((128 * 1024 * 1024) / maxBodyBytes)))
+		if (active >= slots) {
+			c.header("retry-after", "1")
+			return c.json({ error: "overloaded" }, 503)
+		}
+		reservations.set(provider, active + 1)
+		try {
+			return await bodyLimit({ maxSize: maxBodyBytes, onError: () => json(413, { error: "payload_too_large" }) })(c, next)
+		} finally {
+			reservations.set(provider, (reservations.get(provider) ?? 1) - 1)
+		}
 	})
 
 	app.post("/hooks/:provider/:sourceId", async (c) => {

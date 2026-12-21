@@ -94,7 +94,7 @@ export const makeIngressHandler = (options: IngressOptions): IngressHandler => {
 		if (current >= limit) return json(503, { error: "overloaded" }, { "retry-after": "1" })
 		inFlight.set(key, current + 1)
 		try {
-			const exit = await options.runtime.runPromiseExit(ingressProgram(request))
+			const exit = await options.runtime.runPromiseExit(ingressProgram(request).pipe(Effect.timeout(5000)))
 			if (Exit.isSuccess(exit)) {
 				const decision = exit.value
 				if (decision._tag === "NotFound") return json(404, { error: "not_found" })

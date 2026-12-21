@@ -6,7 +6,7 @@
  * Every key is bound to one application (and so to one organization + environment).
  */
 import { timingSafeEqual } from "node:crypto"
-import { and, eq } from "drizzle-orm"
+import { and, eq, getTableColumns } from "drizzle-orm"
 import { Effect, Option } from "effect"
 import type { DatabaseUnavailable, Environment } from "@webhook-gateway/contracts"
 import { type DbOrTx, query } from "./client.ts"
@@ -61,8 +61,9 @@ export const verifyAppKey = (db: DbOrTx, presented: string): Effect.Effect<Optio
 		if (!match) return Option.none()
 		const [row] = yield* query("verify_app_key", () =>
 			db
-				.select()
+				.select(getTableColumns(t.appCredentials))
 				.from(t.appCredentials)
+				.innerJoin(t.applications, and(eq(t.applications.id, t.appCredentials.appId), eq(t.applications.status, "active")))
 				.where(and(eq(t.appCredentials.keyPrefix, match[1]!), eq(t.appCredentials.status, "active"))),
 		)
 		if (!row) return Option.none()

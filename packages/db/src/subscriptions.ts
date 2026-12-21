@@ -82,7 +82,7 @@ export interface SubscriptionInput {
 }
 
 export const createSubscription = (
-	db: Db,
+	db: DbOrTx,
 	input: SubscriptionInput,
 ): Effect.Effect<{ subscriptionId: string; versionId: string }, SubscriptionConfigError | DatabaseUnavailable> =>
 	Effect.gen(function* () {
@@ -215,6 +215,7 @@ export const listActiveSubscriptions = (
 				filter: t.subscriptionVersions.filterJson,
 			})
 			.from(t.subscriptions)
+			.innerJoin(t.applications, and(eq(t.applications.id, t.subscriptions.appId), eq(t.applications.status, "active")))
 			.innerJoin(t.subscriptionVersions, eq(t.subscriptions.activeVersionId, t.subscriptionVersions.id))
 			.where(
 				and(
