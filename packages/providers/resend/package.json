@@ -1,0 +1,24 @@
+{
+	"name": "@webhook-gateway/provider-resend",
+	"private": true,
+	"description": "Resend adapter: signature verification, event normalization, correlation tags",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit -p .",
+		"test": "bun test test"
+	},
+	"dependencies": {
+		"@webhook-gateway/contracts": "workspace:*",
+		"@webhook-gateway/core": "workspace:*",
+		"effect": "catalog:",
+		"svix": "catalog:"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"@webhook-gateway/testing": "workspace:*",
+		"typescript": "catalog:"
+	}
+}

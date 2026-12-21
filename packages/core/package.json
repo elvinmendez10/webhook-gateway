@@ -1,0 +1,22 @@
+{
+	"name": "@webhook-gateway/core",
+	"private": true,
+	"description": "Domain ports, tagged errors, ownership rules, retry policy; no framework or storage imports",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./testing": "./src/testing.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit -p .",
+		"test": "bun test test"
+	},
+	"dependencies": {
+		"@webhook-gateway/contracts": "workspace:*",
+		"effect": "catalog:"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"typescript": "catalog:"
+	}
+}

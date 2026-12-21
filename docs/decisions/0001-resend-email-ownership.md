@@ -15,19 +15,19 @@ All apps share one Resend account, and every Resend webhook carries every app's 
 3. **Resolve.** Resend returns tags in its email webhooks. On an outgoing-email event:
    - **Token present:** look up the intent by token digest. The app and environment come from the intent. The `email_id` is bound to the intent (a confirmed binding).
    - **No token, but a confirmed binding exists for `email_id`:** route to that binding's app.
-   - **No token and no binding yet** (the webhook arrived before the send response): *pending*. WG-022 retries resolution for a bounded window, then quarantines.
+   - **No token and no binding yet** (the webhook arrived before the send response): _pending_. WG-022 retries resolution for a bounded window, then quarantines.
 4. **Trusted binding.** When the gateway's own sending wrapper performs the Resend call, it binds `email_id` from the API response directly. Client-reported email ids are never trusted on their own; they only become routable once a token-bearing event confirms them.
 5. **Quarantine, never fan out:** unknown token, token from another source, or one `email_id` bound to two intents.
 6. **Inbound mail (`email.received`, no tags):** routed only by exact match on approved recipient aliases (`to`, `cc`, `received_for`). Each matched alias owner is authorized; no other app is.
 
 ## Why not the alternatives
 
-| Option | Rejected because |
-|---|---|
-| Static per-app tag (`app_id=agt-engine`) | Anyone with Resend access, or anyone who sees one webhook, can forge it. The spec says an arbitrary app_id is only a hint |
-| Sender domain only | Several apps share domains; environments share domains; unprovable |
-| Client registers `email_id` after sending | Any app could claim another app's email id (WG-016 forbids it) unless reconciled; the token gives that proof for free |
-| Gateway sends every email (mandatory proxy) | Strongest, but forces every existing app to change its email path at cutover. Kept as an *optional* wrapper |
+| Option                                      | Rejected because                                                                                                          |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Static per-app tag (`app_id=agt-engine`)    | Anyone with Resend access, or anyone who sees one webhook, can forge it. The spec says an arbitrary app_id is only a hint |
+| Sender domain only                          | Several apps share domains; environments share domains; unprovable                                                        |
+| Client registers `email_id` after sending   | Any app could claim another app's email id (WG-016 forbids it) unless reconciled; the token gives that proof for free     |
+| Gateway sends every email (mandatory proxy) | Strongest, but forces every existing app to change its email path at cutover. Kept as an _optional_ wrapper               |
 
 ## Cost to existing apps at cutover (WG-040)
 

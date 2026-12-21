@@ -1,0 +1,33 @@
+{
+	"name": "@webhook-gateway/worker",
+	"private": true,
+	"description": "Relay, routing, delivery, recovery and retention workers",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit -p .",
+		"test": "bun test test/unit",
+		"test:integration": "bun test test/integration --timeout 90000",
+		"dev": "bun --watch src/main.ts",
+		"start": "bun src/main.ts"
+	},
+	"dependencies": {
+		"@webhook-gateway/config": "workspace:*",
+		"@webhook-gateway/contracts": "workspace:*",
+		"@webhook-gateway/core": "workspace:*",
+		"@webhook-gateway/db": "workspace:*",
+		"@webhook-gateway/provider-resend": "workspace:*",
+		"@webhook-gateway/queue": "workspace:*",
+		"@webhook-gateway/security": "workspace:*",
+		"effect": "catalog:"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"@webhook-gateway/testing": "workspace:*",
+		"drizzle-orm": "1.0.0-rc.6",
+		"standardwebhooks": "catalog:",
+		"typescript": "catalog:"
+	}
+}

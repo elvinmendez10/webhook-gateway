@@ -1,0 +1,38 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"categories": {
+		"correctness": "error",
+		"suspicious": "error",
+		"perf": "warn"
+	},
+	"rules": {
+		"no-console": [
+			"error",
+			{
+				"allow": ["warn", "error"]
+			}
+		],
+		"no-underscore-dangle": [
+			"error",
+			{
+				"allow": ["_tag"]
+			}
+		]
+	},
+	"overrides": [
+		{
+			"files": ["**/test/**", "**/scripts/**", "apps/fixtures/**"],
+			"rules": {
+				"no-console": "off",
+				"no-await-in-loop": "off"
+			}
+		},
+		{
+			"files": ["apps/*/src/main.ts", "packages/*/scripts/**"],
+			"rules": {
+				"no-console": "off"
+			}
+		}
+	],
+	"ignorePatterns": ["**/node_modules/**", "**/.turbo/**"]
+}

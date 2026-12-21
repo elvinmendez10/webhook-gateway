@@ -1,0 +1,23 @@
+{
+	"$schema": "https://turbo.build/schema.json",
+	"globalDependencies": ["tsconfig.base.json"],
+	"tasks": {
+		"typecheck": {
+			"dependsOn": ["^typecheck"],
+			"inputs": ["src/**", "test/**", "scripts/**", "tsconfig.json", "package.json"],
+			"outputs": []
+		},
+		"test": {
+			"inputs": ["src/**", "test/**", "package.json"],
+			"outputs": []
+		},
+		"test:integration": {
+			"cache": false,
+			"passThroughEnv": ["DATABASE_URL", "REDIS_URL"]
+		},
+		"dev": {
+			"cache": false,
+			"persistent": true
+		}
+	}
+}

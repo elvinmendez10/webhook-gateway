@@ -1,0 +1,49 @@
+# Local development infrastructure (WG-002). Run through OrbStack's Docker context:
+#   bun run infra:up      (docker --context orbstack compose --env-file .env -f infra/compose.yaml up -d --wait)
+#   bun run infra:stop    (routine shutdown: never `down -v`, which deletes the persistent volumes)
+# Ports bind to loopback only. Pin image digests before any deployment (WG-038).
+name: webhook-gateway
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: gateway
+      POSTGRES_DB: gateway
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gateway -d gateway"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    # AOF for durability across restarts; noeviction so queue keys are never silently dropped.
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  pgdata: {}
+  redisdata: {}

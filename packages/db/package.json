@@ -1,0 +1,30 @@
+{
+	"name": "@webhook-gateway/db",
+	"private": true,
+	"description": "Drizzle schema, repositories and migrations (WG-007, next PR)",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit -p .",
+		"test:integration": "bun test test/integration --timeout 60000",
+		"migrate": "bun run scripts/migrate.ts",
+		"generate": "drizzle-kit generate",
+		"test": "bun test test/unit"
+	},
+	"dependencies": {
+		"@webhook-gateway/config": "workspace:*",
+		"@webhook-gateway/contracts": "workspace:*",
+		"@webhook-gateway/core": "workspace:*",
+		"@webhook-gateway/security": "workspace:*",
+		"drizzle-orm": "1.0.0-rc.6",
+		"effect": "catalog:"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"@webhook-gateway/testing": "workspace:*",
+		"drizzle-kit": "1.0.0-rc.6",
+		"typescript": "catalog:"
+	}
+}
