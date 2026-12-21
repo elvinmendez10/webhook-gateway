@@ -38,7 +38,7 @@ const tstz = (name: string) => timestamp(name, { withTimezone: true, mode: "date
 const ENVIRONMENTS = sql`('development', 'staging', 'production')`
 const inList = (values: ReadonlyArray<string>) => sql.raw(`(${values.map((v) => `'${v}'`).join(", ")})`)
 
-export const SOURCE_STATUSES = ["active", "disabled"] as const
+export const SOURCE_STATUSES = ["active", "deprecated", "disabled"] as const
 export const APPLICATION_STATUSES = ["active", "suspended", "disabled"] as const
 export const SEND_INTENT_STATES = ["created", "bound", "failed", "expired"] as const
 export const BINDING_CONFIRMATIONS = ["correlation_token", "trusted_send_response", "operator_grant"] as const
@@ -357,15 +357,19 @@ export const events = pgTable(
 )
 
 /** Same external key, different body: kept apart under restricted access, never re-routed. */
-export const eventConflicts = pgTable("event_conflicts", {
-	id: id(),
-	eventId: uuid("event_id")
-		.notNull()
-		.references(() => events.id, { onDelete: "restrict" }),
-	newDigest: text("new_digest").notNull(),
-	restrictedPayloadRef: text("restricted_payload_ref"),
-	detectedAt: tstz("detected_at").notNull().defaultNow(),
-})
+export const eventConflicts = pgTable(
+	"event_conflicts",
+	{
+		id: id(),
+		eventId: uuid("event_id")
+			.notNull()
+			.references(() => events.id, { onDelete: "restrict" }),
+		newDigest: text("new_digest").notNull(),
+		restrictedPayloadRef: text("restricted_payload_ref"),
+		detectedAt: tstz("detected_at").notNull().defaultNow(),
+	},
+	(t) => [unique("event_conflicts_event_digest_key").on(t.eventId, t.newDigest)],
+)
 
 /** Authorization record: which apps may receive an event, with which projection. */
 export const eventGrants = pgTable(

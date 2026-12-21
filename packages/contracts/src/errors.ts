@@ -35,6 +35,12 @@ export class QueueUnavailable extends Data.TaggedError("QueueUnavailable")<{ rea
 /** The secret could not be loaded (configuration/availability), distinct from a bad signature. */
 export class SecretUnavailable extends Data.TaggedError("SecretUnavailable")<{ readonly secretRef: string }> {}
 
+/** Payload storage (database or encrypted file store) could not persist or read bytes. Never acknowledge on this. */
+export class StorageUnavailable extends Data.TaggedError("StorageUnavailable")<{ readonly operation: string }> {}
+
+/** Stored payload failed authentication/decryption or digest checks: quarantine, never deliver. */
+export class PayloadIntegrityError extends Data.TaggedError("PayloadIntegrityError")<{ readonly ref: string }> {}
+
 export class DestinationRejected extends Data.TaggedError("DestinationRejected")<{ readonly status: number }> {}
 
 export class TransportFailure extends Data.TaggedError("TransportFailure")<{ readonly reason: string }> {}
@@ -50,5 +56,7 @@ export type GatewayError =
 	| DatabaseUnavailable
 	| QueueUnavailable
 	| SecretUnavailable
+	| StorageUnavailable
+	| PayloadIntegrityError
 	| DestinationRejected
 	| TransportFailure

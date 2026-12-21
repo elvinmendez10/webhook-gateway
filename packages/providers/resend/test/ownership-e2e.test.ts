@@ -23,6 +23,7 @@ const source: SourceRecord = {
 	publicId: "src_TestSourcePublic01" as SourcePublicId,
 	provider: "resend" as never,
 	providerAccountId: "00000000-0000-4000-8000-0000000000bb" as ProviderAccountId,
+	orgId: "00000000-0000-4000-8000-0000000000cc",
 	environment: "production",
 	secretRef: "resend/prod/webhook",
 	status: "active",
@@ -68,7 +69,11 @@ const webhook = (
 				externalKey: verified.externalKey,
 				eventType: `com.resend.${event.type}`,
 			})
-			return yield* resolveOwnership(store, issuer, { accountId: source.providerAccountId, hints: adapter.ownershipHints(outcome.event), now: TEST_NOW })
+			return yield* resolveOwnership(store, issuer, {
+				accountId: source.providerAccountId,
+				hints: adapter.ownershipHints(outcome.event),
+				now: TEST_NOW,
+			})
 		}).pipe(Effect.provide(memorySecretStoreLayer({ [source.secretRef]: [secret] }))),
 	)
 }

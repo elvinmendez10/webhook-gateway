@@ -9,18 +9,21 @@ import { Context, type Effect, type Option, type Redacted } from "effect"
 import type {
 	DatabaseUnavailable,
 	DeliveryId,
+	PayloadIntegrityError,
 	NormalizeOutcome,
 	ProviderAdapter,
 	SecretUnavailable,
 	SourceId,
 	SourcePublicId,
 	SourceRecord,
+	StorageUnavailable,
 	Verified,
 	WorkItem,
 } from "@webhook-gateway/contracts"
 import type { DeliveryRequest, TransportConfigError, TransportResult } from "./delivery.ts"
 import type { Owner, OwnershipStore, ResolveInput, Resolution } from "./ownership.ts"
 import type { Decision } from "./retry-policy.ts"
+import type { SubscriptionFilter } from "./filters.ts"
 
 const key = (name: string) => `@webhook-gateway/core/${name}`
 
@@ -47,12 +50,19 @@ export interface AcceptEventInput {
 	readonly verified: Verified
 	readonly outcome: NormalizeOutcome
 	readonly receivedAt: Date
-	/** SHA-256 of the verified body, for duplicate-vs-conflict detection. */
+	/** SHA-256 (hex) of the verified body: Resend/Svix retries resend identical bytes per message id. */
 	readonly rawDigest: string
+	/** Already durably stored (encrypted) payload: inline ciphertext or file reference (WG-010). */
+	readonly payload: StoredPayload
 }
+
+/** Where an encrypted payload lives. Inline ciphertext is stored in PostgreSQL; files hold larger bodies. */
+export type StoredPayload = { readonly _tag: "Inline"; readonly ciphertext: Uint8Array } | { readonly _tag: "File"; readonly ref: string }
 
 export type AcceptOutcome =
 	| { readonly _tag: "Accepted"; readonly eventId: string }
+	/** Authenticated but unroutable (unknown type, invalid schema): stored restricted, no work row. */
+	| { readonly _tag: "Quarantined"; readonly eventId: string }
 	| { readonly _tag: "Duplicate"; readonly eventId: string }
 	/** Same external key, different body: recorded as a restricted conflict, never re-routed. */
 	| { readonly _tag: "Conflict"; readonly eventId: string }
@@ -68,8 +78,12 @@ export class EventRepository extends Context.Service<
 export class PayloadStore extends Context.Service<
 	PayloadStore,
 	{
-		readonly put: (key: string, bytes: Uint8Array) => Effect.Effect<string, DatabaseUnavailable>
-		readonly get: (ref: string) => Effect.Effect<Option.Option<Uint8Array>, DatabaseUnavailable>
+		/** Encrypts and durably stores bytes BEFORE the event transaction commits; failure means "do not acknowledge". */
+		readonly put: (bytes: Uint8Array, context: { readonly scope: string }) => Effect.Effect<StoredPayload, StorageUnavailable>
+		readonly get: (
+			stored: StoredPayload,
+			context: { readonly scope: string },
+		) => Effect.Effect<Uint8Array, StorageUnavailable | PayloadIntegrityError>
 	}
 >()(key("PayloadStore")) {}
 
@@ -78,25 +92,31 @@ export class OwnershipRepository extends Context.Service<OwnershipRepository, Ow
 
 export class OwnershipResolver extends Context.Service<
 	OwnershipResolver,
-	{ readonly resolve: (input: ResolveInput) => Effect.Effect<Resolution> }
+	{ readonly resolve: (input: ResolveInput) => Effect.Effect<Resolution, DatabaseUnavailable> }
 >()(key("OwnershipResolver")) {}
 
 export interface ActiveSubscription {
 	readonly subscriptionId: string
 	readonly subscriptionVersionId: string
+	readonly revision: number
 	readonly owner: Owner
+	readonly destinationId: string
 	readonly url: string
 	readonly secretRef: string
+	readonly projection: string
+	readonly filter: SubscriptionFilter
 }
 
 export class SubscriptionRepository extends Context.Service<
 	SubscriptionRepository,
 	{
-		/** Subscriptions of AUTHORIZED owners only that match the event type. */
+		/**
+		 * Enabled subscriptions (active immutable revision) of the given AUTHORIZED owners on a source.
+		 * Callers then apply the event-type allowlist and filter with `matchesSubscription`.
+		 */
 		readonly listActive: (
 			sourceId: SourceId,
 			owners: ReadonlyArray<Owner>,
-			eventType: string,
 		) => Effect.Effect<ReadonlyArray<ActiveSubscription>, DatabaseUnavailable>
 	}
 >()(key("SubscriptionRepository")) {}

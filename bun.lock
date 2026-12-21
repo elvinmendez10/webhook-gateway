@@ -27,6 +27,8 @@
       },
       "devDependencies": {
         "@types/bun": "catalog:",
+        "@webhook-gateway/testing": "workspace:*",
+        "drizzle-orm": "1.0.0-rc.6",
         "typescript": "catalog:",
       },
     },
@@ -104,11 +106,14 @@
       "dependencies": {
         "@webhook-gateway/config": "workspace:*",
         "@webhook-gateway/contracts": "workspace:*",
+        "@webhook-gateway/core": "workspace:*",
+        "@webhook-gateway/security": "workspace:*",
         "drizzle-orm": "1.0.0-rc.6",
         "effect": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
+        "@webhook-gateway/testing": "workspace:*",
         "drizzle-kit": "1.0.0-rc.6",
         "typescript": "catalog:",
       },

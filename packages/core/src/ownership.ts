@@ -12,7 +12,7 @@
  */
 import { Buffer } from "node:buffer"
 import { Effect, Option } from "effect"
-import type { Environment, OwnershipHint } from "@webhook-gateway/contracts"
+import type { DatabaseUnavailable, Environment, OwnershipHint } from "@webhook-gateway/contracts"
 
 const TOKEN_PREFIX = "gwt_"
 
@@ -58,13 +58,23 @@ export interface Inserted<A> {
  * constraints: (appId, idempotencyKey), tokenDigest, (accountId, resourceKind, externalId).
  */
 export interface OwnershipStore {
-	readonly findIntentByIdempotencyKey: (appId: string, idempotencyKey: string) => Effect.Effect<Option.Option<SendIntent>>
-	readonly findIntentById: (intentId: string) => Effect.Effect<Option.Option<SendIntent>>
-	readonly findIntentByTokenDigest: (tokenDigest: string) => Effect.Effect<Option.Option<SendIntent>>
-	readonly insertIntent: (intent: SendIntent) => Effect.Effect<Inserted<SendIntent>>
-	readonly findBinding: (accountId: string, resourceKind: string, externalId: string) => Effect.Effect<Option.Option<ResourceBinding>>
-	readonly insertBinding: (binding: ResourceBinding) => Effect.Effect<Inserted<ResourceBinding>>
-	readonly findAliases: (accountId: string, addresses: ReadonlyArray<string>) => Effect.Effect<ReadonlyArray<InboundAlias>>
+	readonly findIntentByIdempotencyKey: (
+		appId: string,
+		idempotencyKey: string,
+	) => Effect.Effect<Option.Option<SendIntent>, DatabaseUnavailable>
+	readonly findIntentById: (intentId: string) => Effect.Effect<Option.Option<SendIntent>, DatabaseUnavailable>
+	readonly findIntentByTokenDigest: (tokenDigest: string) => Effect.Effect<Option.Option<SendIntent>, DatabaseUnavailable>
+	readonly insertIntent: (intent: SendIntent) => Effect.Effect<Inserted<SendIntent>, DatabaseUnavailable>
+	readonly findBinding: (
+		accountId: string,
+		resourceKind: string,
+		externalId: string,
+	) => Effect.Effect<Option.Option<ResourceBinding>, DatabaseUnavailable>
+	readonly insertBinding: (binding: ResourceBinding) => Effect.Effect<Inserted<ResourceBinding>, DatabaseUnavailable>
+	readonly findAliases: (
+		accountId: string,
+		addresses: ReadonlyArray<string>,
+	) => Effect.Effect<ReadonlyArray<InboundAlias>, DatabaseUnavailable>
 }
 
 // ---- Correlation tokens -------------------------------------------------------------------------
@@ -115,7 +125,7 @@ export const createSendIntent = (
 	repo: OwnershipStore,
 	issuer: TokenIssuer,
 	input: CreateSendIntentInput,
-): Effect.Effect<SendIntentIssued> =>
+): Effect.Effect<SendIntentIssued, DatabaseUnavailable> =>
 	Effect.gen(function* () {
 		const existing = yield* repo.findIntentByIdempotencyKey(input.appId, input.idempotencyKey)
 		let intent: SendIntent
@@ -152,7 +162,7 @@ const bindToIntent = (
 	resource: { readonly resourceKind: string; readonly externalId: string },
 	confirmedBy: ResourceBinding["confirmedBy"],
 	now: Date,
-): Effect.Effect<BindOutcome> =>
+): Effect.Effect<BindOutcome, DatabaseUnavailable> =>
 	Effect.gen(function* () {
 		const stored = yield* repo.insertBinding({
 			accountId: intent.accountId,
@@ -181,7 +191,7 @@ export const bindTrustedSendResponse = (
 		readonly externalId: string
 		readonly now: Date
 	},
-): Effect.Effect<BindOutcome> =>
+): Effect.Effect<BindOutcome, DatabaseUnavailable> =>
 	Effect.gen(function* () {
 		const intent = yield* repo.findIntentById(input.intentId)
 		if (Option.isNone(intent)) return { _tag: "Conflict", reason: "unknown_intent" } as const
@@ -236,7 +246,7 @@ export const resolveOwnership = (
 	issuer: TokenIssuer,
 	input: ResolveInput,
 	options: ResolverOptions = {},
-): Effect.Effect<Resolution> =>
+): Effect.Effect<Resolution, DatabaseUnavailable> =>
 	Effect.gen(function* () {
 		const deferred = new Set(options.deferredResourceKinds ?? ["email"])
 		const token = input.hints.find((h) => h.kind === "correlation_token")

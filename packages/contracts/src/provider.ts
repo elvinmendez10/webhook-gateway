@@ -20,10 +20,13 @@ export interface SourceRecord {
 	readonly publicId: SourcePublicId
 	readonly provider: ProviderName
 	readonly providerAccountId: ProviderAccountId
+	/** Owning organization; every row written for this source is scoped to it (WG-007). */
+	readonly orgId: string
 	readonly environment: Environment
 	/** Reference into the SecretStore; never the secret itself. */
 	readonly secretRef: string
-	readonly status: "active" | "disabled"
+	/** active and deprecated sources accept events (deprecated = being retired); disabled sources do not. */
+	readonly status: "active" | "deprecated" | "disabled"
 }
 
 export interface Verified {
