@@ -55,8 +55,7 @@ type Plan =
 	| {
 			readonly kind: "owned"
 			readonly resolution: Extract<Resolution, { _tag: "Owned" }>
-			readonly matches: ReadonlyArray<ActiveSubscription>
-			readonly event: NormalizedEvent
+			readonly matches: ReadonlyArray<ActiveSubscription & { body: string | null; bodyRef: string | null }>
 	  }
 	| { readonly kind: "pending" }
 	| { readonly kind: "quarantine"; readonly reason: string }
@@ -106,12 +105,28 @@ export const routeEvent = (
 			if (resolution._tag === "Pending") return { kind: "pending" } as Plan
 			if (resolution._tag === "Quarantine") return { kind: "quarantine", reason: resolution.reason } as Plan
 			const active = yield* listActiveSubscriptions(db, source.id, resolution.owners)
-			return {
-				kind: "owned",
-				resolution,
-				event: outcome.event,
-				matches: active.filter((s) => matchesSubscription(s.filter, outcome.event)),
-			} as Plan
+			const matches = []
+			for (const subscription of active.filter((s) => matchesSubscription(s.filter, outcome.event))) {
+				const body = serializeEnvelope({
+					id: event.e.id,
+					source: `/sources/${source.publicId}`,
+					type: outcome.event.eventType,
+					...(outcome.event.subject !== undefined ? { subject: outcome.event.subject } : {}),
+					time: event.e.occurredAt ?? event.e.receivedAt,
+					schemaversion: "1",
+					data: project(outcome.event, subscription.projection) as never,
+				})
+
+				if (adapter.value.protectDeliveryBody) {
+					const protectedBody = yield* deps.payloads.put(new TextEncoder().encode(body), {
+						forceFile: true,
+						scope: `delivery:${event.e.id}:${subscription.subscriptionVersionId}`,
+					})
+					if (protectedBody._tag !== "File") return yield* Effect.die("encrypted delivery file required")
+					matches.push({ ...subscription, body: null, bodyRef: protectedBody.ref })
+				} else matches.push({ ...subscription, body, bodyRef: null })
+			}
+			return { kind: "owned", resolution, matches } as Plan
 		})
 
 		// --- commit (one transaction, work row and event locked) ---
@@ -155,15 +170,6 @@ export const routeEvent = (
 				}
 				let created = 0
 				for (const subscription of plan.matches) {
-					const body = serializeEnvelope({
-						id: current.id,
-						source: `/sources/${source.publicId}`,
-						type: plan.event.eventType,
-						...(plan.event.subject !== undefined ? { subject: plan.event.subject } : {}),
-						time: current.occurredAt ?? current.receivedAt,
-						schemaversion: "1",
-						data: project(plan.event, subscription.projection) as never,
-					})
 					// oxlint-disable-next-line no-await-in-loop -- sequential writes inside one transaction
 					const [delivery] = await tx
 						.insert(t.deliveries)
@@ -172,7 +178,8 @@ export const routeEvent = (
 							appId: subscription.owner.appId,
 							subscriptionId: subscription.subscriptionId,
 							subscriptionVersionId: subscription.subscriptionVersionId,
-							body,
+							body: subscription.body,
+							bodyRef: subscription.bodyRef,
 							dueAt: input.now,
 						})
 						.onConflictDoNothing({ target: [t.deliveries.eventId, t.deliveries.subscriptionId] })

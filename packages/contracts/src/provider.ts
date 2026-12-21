@@ -45,6 +45,8 @@ export interface ProviderAdapter<R = never> {
 	readonly provider: ProviderName
 	/** Hard cap on request bytes read for this provider. */
 	readonly maxBodyBytes: number
+	/** Persist projected deliveries in the encrypted payload store. */
+	readonly protectDeliveryBody?: boolean
 	readonly verify: (request: RawRequest, source: SourceRecord) => Effect.Effect<Verified, InvalidSignature | SecretUnavailable, R>
 	/** Never fails: unknown or malformed authenticated input becomes a Quarantined record. */
 	readonly normalize: (verified: Verified, source: SourceRecord) => Effect.Effect<NormalizeOutcome>

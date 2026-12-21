@@ -29,6 +29,7 @@ export type TransportResult =
 			readonly bodyBytesRead: number
 			readonly durationMs: number
 	  }
+	| { readonly _tag: "LocalError"; readonly reason: "payload_unavailable" | "secret_unavailable"; readonly durationMs: number }
 	| { readonly _tag: "NetworkError"; readonly reason: NetworkFailure; readonly durationMs: number }
 
 /** The request was refused before any network I/O (bad/insecure URL). */

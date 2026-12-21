@@ -106,7 +106,7 @@ export const replayDelivery = (
 					.from(t.eventGrants)
 					.where(and(eq(t.eventGrants.eventId, delivery.eventId), eq(t.eventGrants.appId, delivery.appId)))
 				if (!grant || grant.revokedAt !== null) return reject("grant_revoked")
-				if (delivery.body === null) return reject("payload_unavailable")
+				if (delivery.body === null && delivery.bodyRef === null) return reject("payload_unavailable")
 
 				const cycle = delivery.cycle + 1
 				const generation = delivery.generation + 1

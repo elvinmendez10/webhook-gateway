@@ -7,12 +7,16 @@
 		".": "./src/index.ts"
 	},
 	"scripts": {
+		"test": "bun test test",
 		"typecheck": "tsc --noEmit -p ."
 	},
 	"dependencies": {
-		"@webhook-gateway/contracts": "workspace:*"
+		"@webhook-gateway/contracts": "workspace:*",
+		"@webhook-gateway/core": "workspace:*",
+		"effect": "catalog:"
 	},
 	"devDependencies": {
+		"@elevenlabs/elevenlabs-js": "2.85.0",
 		"@types/bun": "catalog:",
 		"typescript": "catalog:"
 	}

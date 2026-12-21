@@ -20,6 +20,7 @@
         "@webhook-gateway/contracts": "workspace:*",
         "@webhook-gateway/core": "workspace:*",
         "@webhook-gateway/db": "workspace:*",
+        "@webhook-gateway/provider-elevenlabs": "workspace:*",
         "@webhook-gateway/provider-resend": "workspace:*",
         "@webhook-gateway/security": "workspace:*",
         "drizzle-orm": "1.0.0-rc.6",
@@ -52,6 +53,7 @@
         "@webhook-gateway/contracts": "workspace:*",
         "@webhook-gateway/core": "workspace:*",
         "@webhook-gateway/db": "workspace:*",
+        "@webhook-gateway/provider-elevenlabs": "workspace:*",
         "@webhook-gateway/provider-resend": "workspace:*",
         "@webhook-gateway/queue": "workspace:*",
         "@webhook-gateway/security": "workspace:*",
@@ -131,8 +133,11 @@
       "name": "@webhook-gateway/provider-elevenlabs",
       "dependencies": {
         "@webhook-gateway/contracts": "workspace:*",
+        "@webhook-gateway/core": "workspace:*",
+        "effect": "catalog:",
       },
       "devDependencies": {
+        "@elevenlabs/elevenlabs-js": "2.85.0",
         "@types/bun": "catalog:",
         "typescript": "catalog:",
       },
@@ -202,6 +207,8 @@
     "@effect/platform-bun": ["@effect/platform-bun@4.2.1", "", { "dependencies": { "@effect/platform-node-shared": "4.2.1" }, "peerDependencies": { "effect": "^4.2.1" } }, "sha512-Qlb5gRX487De7gpTTcBkpBhkLqbX2LLF9PXkXDXu1Ayz6FQ7pmWc6396aa/6tGbf1rcOl5ETlprzsGQXMOflMw=="],
 
     "@effect/platform-node-shared": ["@effect/platform-node-shared@4.2.1", "", { "dependencies": { "@types/ws": "^8.18.2", "ws": "^8.23.1" }, "peerDependencies": { "effect": "^4.2.1" } }, "sha512-c2dtjIuXQZ9O5NfizsFnV5ecIDGx/AekcS8dMXT1WVAf+hreBypVyYnpWYjkKqCxaJUqBfFkByJWsm8yruzsMQ=="],
+
+    "@elevenlabs/elevenlabs-js": ["@elevenlabs/elevenlabs-js@2.85.0", "", { "dependencies": { "ws": "^8.18.3" } }, "sha512-Inlk+07nNcZ6eXo8NhnVRmiUtwcdI9xhFJfyB4a1K4oD7obuTVloLO4JY5K1HurBeh+B7Ncf/gw9Bp0LMw7Z4w=="],
 
     "@orpc/client": ["@orpc/client@1.17.4", "", { "dependencies": { "@orpc/shared": "1.17.4", "@orpc/standard-server": "1.17.4", "@orpc/standard-server-fetch": "1.17.4", "@orpc/standard-server-peer": "1.17.4" } }, "sha512-NHsKH2VayAGHm5WOHpKAj7qZ2SGnn0tT5FamKY2sDKWigbxkB4KsQ9mdKJjDBEnaXWzQz9KVGSO/hRE/94/Qiw=="],
 

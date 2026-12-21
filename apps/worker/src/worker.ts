@@ -92,19 +92,32 @@ export const deliverOnce = (deps: WorkerDeps, options: WorkerOptions, workId: st
 		})
 		if (claim._tag !== "Claimed") return claim._tag
 		const secrets = yield* deps.signingSecrets(claim.secretRef).pipe(Effect.option)
+		const body =
+			claim.bodyRef === null
+				? claim.body
+				: yield* deps.payloads.get({ _tag: "File", ref: claim.bodyRef }, { scope: claim.bodyScope }).pipe(
+						Effect.map((bytes) => new TextDecoder().decode(bytes)),
+						Effect.orElseSucceed(() => null),
+					)
 		let result: TransportResult
-		if (secrets._tag === "None" || secrets.value.length === 0) {
-			deps.log(JSON.stringify({ level: "error", msg: "signing secret unavailable", deliveryId: claim.deliveryId }))
-			result = { _tag: "NetworkError", reason: "unknown", durationMs: 0 }
+		if (body === null || secrets._tag === "None" || secrets.value.length === 0) {
+			deps.log(
+				JSON.stringify({
+					level: "error",
+					msg: body === null ? "delivery payload unavailable" : "signing secret unavailable",
+					deliveryId: claim.deliveryId,
+				}),
+			)
+			result = { _tag: "LocalError", reason: body === null ? "payload_unavailable" : "secret_unavailable", durationMs: 0 }
 		} else {
 			const signedHeaders = signDelivery({
 				deliveryId: claim.deliveryId,
-				body: claim.body,
+				body,
 				secrets: secrets.value.slice(0, 2).map((s) => Redacted.value(s)),
 				now: now(),
 			})
 			result = yield* deps
-				.send({ url: claim.url, body: claim.body, signedHeaders, correlationId: claim.deliveryId })
+				.send({ url: claim.url, body, signedHeaders, correlationId: claim.deliveryId })
 				.pipe(Effect.orElseSucceed((): TransportResult => ({ _tag: "NetworkError", reason: "unknown", durationMs: 0 })))
 		}
 		const decision = decide({

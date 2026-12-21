@@ -5,6 +5,9 @@ import { breakerSignalFor } from "../../src/limits.ts"
 const response = (status: number): TransportResult => ({ _tag: "Response", status, retryAfter: undefined, bodyBytesRead: 0, durationMs: 1 })
 
 describe("WG-028 breaker signals", () => {
+	test("unavailable local payloads do not penalize a destination", () => {
+		expect(breakerSignalFor({ _tag: "LocalError", reason: "payload_unavailable", durationMs: 0 })).toBe("neutral")
+	})
 	test("network errors, timeouts and 5xx are failures", () => {
 		for (const reason of ["timeout", "connection", "tls", "unknown"] as const)
 			expect(breakerSignalFor({ _tag: "NetworkError", reason, durationMs: 1 })).toBe("failure")
