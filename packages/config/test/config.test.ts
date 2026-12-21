@@ -1,0 +1,106 @@
+/**
+ * WG-003 acceptance: invalid config causes a clear startup failure without printing secrets; prod and dev
+ * queue namespaces differ; the example contains no real secret.
+ */
+import { describe, expect, test } from "bun:test"
+import { Effect, Exit, Redacted } from "effect"
+import { loadConfig, type Role } from "../src/index.ts"
+
+const dev = {
+	NODE_ENV: "development",
+	PUBLIC_BASE_URL: "https://gateway-dev.example.test",
+	DATABASE_URL: "postgresql://gateway:dev-pass-123@127.0.0.1:5432/gateway",
+	REDIS_URL: "redis://127.0.0.1:6379",
+	QUEUE_PREFIX: "webhook-gateway-dev",
+}
+const prod = {
+	NODE_ENV: "production",
+	PUBLIC_BASE_URL: "https://hooks.example.com",
+	DATABASE_URL: "postgresql://gateway:S3cr3tPr0dPassw0rd@db.internal:5432/gateway",
+	REDIS_URL: "rediss://default:UPSTASH_TOKEN_VALUE@x.upstash.io:6379",
+	QUEUE_PREFIX: "webhook-gateway-prod",
+}
+
+const load = (env: Record<string, string | undefined>, role: Role = "worker") => Effect.runPromise(Effect.exit(loadConfig(env, role)))
+const issuesOf = async (env: Record<string, string | undefined>, role: Role = "worker") => {
+	const exit = await load(env, role)
+	if (Exit.isSuccess(exit)) throw new Error("expected failure")
+	return JSON.stringify(exit.cause)
+}
+
+describe("valid configuration", () => {
+	test("development worker config loads with defaults and redacted URLs", async () => {
+		const exit = await load(dev)
+		if (!Exit.isSuccess(exit)) throw new Error(JSON.stringify(exit.cause))
+		const config = exit.value
+		expect(config).toMatchObject({
+			environment: "development",
+			queuePrefix: "webhook-gateway-dev",
+			publicListener: { port: 3000 },
+			managementListener: { port: 3001 },
+		})
+		expect(config.delivery).toEqual({ timeoutMs: 10_000, leaseMs: 60_000, maxAttempts: 6 })
+		expect(JSON.stringify(config)).not.toContain("dev-pass-123")
+		expect(Redacted.value(config.databaseUrl)).toContain("dev-pass-123")
+	})
+
+	test("an api process starts without Redis; a worker does not", async () => {
+		const { REDIS_URL: _, ...noRedis } = dev
+		const api = await load(noRedis, "api")
+		expect(Exit.isSuccess(api)).toBe(true)
+		if (Exit.isSuccess(api)) expect(api.value.redisUrl).toBeUndefined()
+		expect(await issuesOf(noRedis, "worker")).toContain("REDIS_URL")
+	})
+})
+
+describe("invalid configuration", () => {
+	test("fails clearly by key and never prints secret values", async () => {
+		const message = await issuesOf({
+			...prod,
+			REDIS_URL: "redis://default:UPSTASH_TOKEN_VALUE@x.upstash.io:6379",
+			DATABASE_URL: "mysql://root:S3cr3tPr0dPassw0rd@db/x",
+		})
+		expect(message).toContain("REDIS_URL")
+		expect(message).toContain("DATABASE_URL")
+		expect(message).not.toContain("UPSTASH_TOKEN_VALUE")
+		expect(message).not.toContain("S3cr3tPr0dPassw0rd")
+	})
+
+	test("production and development queue namespaces can never be the same", async () => {
+		expect(await issuesOf({ ...prod, QUEUE_PREFIX: "webhook-gateway-dev" })).toContain("QUEUE_PREFIX")
+		expect(await issuesOf({ ...dev, QUEUE_PREFIX: "webhook-gateway-prod" })).toContain("QUEUE_PREFIX")
+		expect(await issuesOf({ ...dev, QUEUE_PREFIX: "Bad Prefix!" })).toContain("QUEUE_PREFIX")
+	})
+
+	test("production requires https public URL and TLS Redis; dev file secrets are dev-only", async () => {
+		expect(await issuesOf({ ...prod, PUBLIC_BASE_URL: "http://hooks.example.com" })).toContain("PUBLIC_BASE_URL")
+		expect(await issuesOf({ ...prod, SECRET_STORE: "file", SECRETS_FILE: ".local/secrets.json" })).toContain("SECRET_STORE")
+		expect(await issuesOf({ ...dev, SECRET_STORE: "file" })).toContain("SECRETS_FILE")
+	})
+
+	test("listener ports must be unique and management must stay on a local/private address", async () => {
+		expect(await issuesOf({ ...dev, PUBLIC_PORT: "3000", MANAGEMENT_PORT: "3000" })).toContain("MANAGEMENT_PORT")
+		expect(await issuesOf({ ...dev, MANAGEMENT_HOST: "0.0.0.0" })).toContain("MANAGEMENT_HOST")
+		expect(await issuesOf({ ...dev, PUBLIC_PORT: "70000" })).toContain("PUBLIC_PORT")
+	})
+
+	test("ranges and relationships are enforced", async () => {
+		expect(await issuesOf({ ...dev, DELIVERY_TIMEOUT_MS: "10000", DELIVERY_LEASE_MS: "15000" })).toContain("DELIVERY_LEASE_MS")
+		expect(await issuesOf({ ...dev, MAX_DELIVERY_ATTEMPTS: "abc" })).toContain("MAX_DELIVERY_ATTEMPTS")
+		expect(await issuesOf({ ...dev, NODE_ENV: "prod" })).toContain("NODE_ENV")
+		expect(await issuesOf({})).toContain("DATABASE_URL")
+	})
+})
+
+test(".env.example contains no real secret and passes validation shape", async () => {
+	const text = await Bun.file(`${import.meta.dir}/../../../.env.example`).text()
+	const env = Object.fromEntries(
+		text
+			.split("\n")
+			.filter((line) => line.trim() && !line.trim().startsWith("#"))
+			.map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]),
+	)
+	expect(env.POSTGRES_PASSWORD).toBe("replace-with-url-safe-random-value")
+	expect(text).not.toMatch(/whsec_[A-Za-z0-9+/]{20,}|rediss:\/\/default:[^<]/)
+	expect(Exit.isSuccess(await load(env))).toBe(true)
+})

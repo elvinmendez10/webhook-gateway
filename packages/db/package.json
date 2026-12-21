@@ -1,0 +1,20 @@
+{
+	"name": "@webhook-gateway/db",
+	"private": true,
+	"description": "Drizzle schema, repositories and migrations (WG-007, next PR)",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit -p ."
+	},
+	"dependencies": {
+		"@webhook-gateway/contracts": "workspace:*",
+		"effect": "catalog:"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"typescript": "catalog:"
+	}
+}

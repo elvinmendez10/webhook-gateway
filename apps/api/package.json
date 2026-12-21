@@ -1,0 +1,22 @@
+{
+	"name": "@webhook-gateway/api",
+	"private": true,
+	"description": "Public ingress + private management listeners (WG-006/013, next PR)",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit -p ."
+	},
+	"dependencies": {
+		"@webhook-gateway/config": "workspace:*",
+		"@webhook-gateway/contracts": "workspace:*",
+		"@webhook-gateway/core": "workspace:*",
+		"effect": "catalog:"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"typescript": "catalog:"
+	}
+}

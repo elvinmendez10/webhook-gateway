@@ -1,0 +1,27 @@
+{
+	"name": "@webhook-gateway/worker",
+	"private": true,
+	"description": "Relay, routing, delivery, recovery and retention workers",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit -p .",
+		"test": "bun test test"
+	},
+	"dependencies": {
+		"@webhook-gateway/config": "workspace:*",
+		"@webhook-gateway/contracts": "workspace:*",
+		"@webhook-gateway/core": "workspace:*",
+		"@webhook-gateway/queue": "workspace:*",
+		"@webhook-gateway/security": "workspace:*",
+		"effect": "catalog:"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"@webhook-gateway/testing": "workspace:*",
+		"standardwebhooks": "catalog:",
+		"typescript": "catalog:"
+	}
+}

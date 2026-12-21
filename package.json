@@ -1,0 +1,44 @@
+{
+	"name": "webhook-gateway",
+	"private": true,
+	"workspaces": {
+		"packages": [
+			"apps/*",
+			"packages/*",
+			"packages/providers/*"
+		],
+		"catalog": {
+			"effect": "4.2.1",
+			"@effect/platform-bun": "4.2.1",
+			"svix": "2.11.2",
+			"standardwebhooks": "1.4.2",
+			"typescript": "7.1.2",
+			"@types/bun": "1.4.5"
+		}
+	},
+	"type": "module",
+	"scripts": {
+		"dev": "turbo run dev",
+		"typecheck": "turbo run typecheck",
+		"test": "turbo run test",
+		"test:integration": "turbo run test:integration --concurrency=1",
+		"lint": "oxlint --deny-warnings",
+		"format": "oxfmt",
+		"format:check": "oxfmt --check",
+		"check": "bun run format:check && bun run lint && bun run typecheck && bun run test",
+		"infra:up": "docker --context orbstack compose --env-file .env -f infra/compose.yaml up -d --wait",
+		"infra:stop": "docker --context orbstack compose -f infra/compose.yaml stop",
+		"infra:status": "docker --context orbstack compose -f infra/compose.yaml ps"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"oxfmt": "0.83.0",
+		"oxlint": "1.98.0",
+		"turbo": "2.11.17",
+		"typescript": "catalog:"
+	},
+	"engines": {
+		"bun": "1.4.5"
+	},
+	"packageManager": "bun@1.4.5"
+}

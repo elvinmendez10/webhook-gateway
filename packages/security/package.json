@@ -1,0 +1,23 @@
+{
+	"name": "@webhook-gateway/security",
+	"private": true,
+	"description": "Outbound Standard Webhooks signing and secret store adapters",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit -p .",
+		"test": "bun test test"
+	},
+	"dependencies": {
+		"@webhook-gateway/contracts": "workspace:*",
+		"@webhook-gateway/core": "workspace:*",
+		"effect": "catalog:",
+		"standardwebhooks": "catalog:"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"typescript": "catalog:"
+	}
+}

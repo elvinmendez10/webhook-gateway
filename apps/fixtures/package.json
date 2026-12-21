@@ -1,0 +1,19 @@
+{
+	"name": "@webhook-gateway/fixtures",
+	"private": true,
+	"description": "Development-only receivers and send scripts",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit -p ."
+	},
+	"dependencies": {
+		"@webhook-gateway/contracts": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"typescript": "catalog:"
+	}
+}

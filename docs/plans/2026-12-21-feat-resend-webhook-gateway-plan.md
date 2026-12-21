@@ -25,16 +25,16 @@ https://linear.app/airobotix/project/webhook-gateway-872fa1465a93
 - **Ownership for Resend email events:** a registered `email_id` from a **send intent** (WG-016), plus server-issued correlation tags. Caller-chosen tags never grant access.
 - **Phases:**
 
-  | Phase | Tasks | Area |
-  |---|---|---|
-  | A | WG-001–006 | Foundation |
-  | B | WG-007–012 | Data, access |
-  | C | WG-013–019 | Ingress |
-  | D | WG-020–024 | Queue |
-  | E | WG-025–030 | Delivery, SDK |
-  | F | WG-031–034 | Management |
-  | G | WG-035–040 | Hardening, cutover |
-  | H | WG-041–043 | Optional |
+  | Phase | Tasks      | Area               |
+  | ----- | ---------- | ------------------ |
+  | A     | WG-001–006 | Foundation         |
+  | B     | WG-007–012 | Data, access       |
+  | C     | WG-013–019 | Ingress            |
+  | D     | WG-020–024 | Queue              |
+  | E     | WG-025–030 | Delivery, SDK      |
+  | F     | WG-031–034 | Management         |
+  | G     | WG-035–040 | Hardening, cutover |
+  | H     | WG-041–043 | Optional           |
 
 ---
 
@@ -42,12 +42,13 @@ https://linear.app/airobotix/project/webhook-gateway-872fa1465a93
 
 > **Update 2026-12-21:** Creycel and I each build **the same project separately**. Creycel's Linear tasks are not blockers for my implementation; my implementation includes its own foundation (A/B). The table below only reflects Linear assignment.
 
-| Linear assignee | Tasks |
-|---|---|
-| **Creycel** | A (001–006), B (007–012), F (031–034), WG-035 harden, WG-036 test suite, WG-039 backup/DR, WG-041 dashboard |
-| **Elvin** | **C:** 013, 014, 015, 016, 017, 018, 019 · **D:** 020, 021, 022, 023, 024 · **E:** 025, 026, 027, 028, 029, 030 · **G:** 037, 038, 040 · **H:** 042, 043 |
+| Linear assignee | Tasks                                                                                                                                                    |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Creycel**     | A (001–006), B (007–012), F (031–034), WG-035 harden, WG-036 test suite, WG-039 backup/DR, WG-041 dashboard                                              |
+| **Elvin**       | **C:** 013, 014, 015, 016, 017, 018, 019 · **D:** 020, 021, 022, 023, 024 · **E:** 025, 026, 027, 028, 029, 030 · **G:** 037, 038, 040 · **H:** 042, 043 |
 
 **Status (2026-12-21):**
+
 - **WG-020 spike** passes on local Redis and Upstash.
 - **Dependency-free parts** of WG-014, 015, 016, 026 and 027 are done in `spikes/` (102 tests).
 - **Next for my implementation:** build the foundation myself (monorepo, compose, config, contracts, Drizzle schema) and port the spikes in.
@@ -77,6 +78,7 @@ flowchart LR
 ```
 
 ### Proposed order of work
+
 1. **Now, while A/B are in progress:** groundwork that only needs code and fixtures, built against Creycel's contracts as they land.
    - **WG-020 spike** in isolation (scratch Bun project + local Redis). This is a **gate for all of phase D**, so it carries the highest risk and should go first. It needs an isolated Upstash database for the second half.
    - Pure modules with unit tests (no DB or HTTP needed):
@@ -96,18 +98,19 @@ I'll open one PR per WG task on `feat/air-XXXX-<slug>` branches, with Angel revi
 
 ## 4. Verified Resend facts relevant to my tasks (docs checked 2026-12-21)
 
-| Fact | Affects |
-|---|---|
-| Endpoint caps: Free 1 · **Pro 5** · Scale 10 | Motivation; WG-040 target is endpoint count reduction |
-| Svix headers `svix-id`, `svix-timestamp`, `svix-signature` (`v1,<b64>`, can hold several space-separated sigs during rotation); secret `whsec_…`; verify the **raw body** | WG-013/014 |
-| Retries: immediately, 5s, 5m, 30m, 2h, 5h, 10h, 10h. Persistently failing endpoints are **auto-disabled**. Retries keep the same `svix-id` | WG-013 (503 only for transient failures), WG-014 dedupe key |
-| Dashboard can replay failed **and** succeeded messages | WG-014 dedupe must absorb replays |
-| Webhook `tags` arrive as an **object** `Record<string,string>`; sent as `[{name,value}]`; ASCII letters, digits, `_`, `-`; max 75 per email | WG-015/016 correlation tag format |
-| `email.received` has **no tags**; route by `to[]` / `received_for[]` alias | WG-015 inbound aliases |
-| Catalog: `email.*` (11), `domain.*`, `contact.*` (incl. `contact.topics.updated`), `suppression.*`, `topic.*`, `inbox.*` (14, all carry `inbox_id` + `source`) | WG-015 schema registry |
-| Mgmt API `POST/GET/PATCH/DELETE /webhooks`; create returns `signing_secret` | WG-019, WG-040 |
+| Fact                                                                                                                                                                      | Affects                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Endpoint caps: Free 1 · **Pro 5** · Scale 10                                                                                                                              | Motivation; WG-040 target is endpoint count reduction       |
+| Svix headers `svix-id`, `svix-timestamp`, `svix-signature` (`v1,<b64>`, can hold several space-separated sigs during rotation); secret `whsec_…`; verify the **raw body** | WG-013/014                                                  |
+| Retries: immediately, 5s, 5m, 30m, 2h, 5h, 10h, 10h. Persistently failing endpoints are **auto-disabled**. Retries keep the same `svix-id`                                | WG-013 (503 only for transient failures), WG-014 dedupe key |
+| Dashboard can replay failed **and** succeeded messages                                                                                                                    | WG-014 dedupe must absorb replays                           |
+| Webhook `tags` arrive as an **object** `Record<string,string>`; sent as `[{name,value}]`; ASCII letters, digits, `_`, `-`; max 75 per email                               | WG-015/016 correlation tag format                           |
+| `email.received` has **no tags**; route by `to[]` / `received_for[]` alias                                                                                                | WG-015 inbound aliases                                      |
+| Catalog: `email.*` (11), `domain.*`, `contact.*` (incl. `contact.topics.updated`), `suppression.*`, `topic.*`, `inbox.*` (14, all carry `inbox_id` + `source`)            | WG-015 schema registry                                      |
+| Mgmt API `POST/GET/PATCH/DELETE /webhooks`; create returns `signing_secret`                                                                                               | WG-019, WG-040                                              |
 
 ### Facts from our own code
+
 - **agt-engine** consumes Resend via `@convex-dev/resend`. Its `handleResendEventWebhook` verifies with `svix` against `RESEND_WEBHOOK_SECRET` and expects the **raw Resend payload**.
 - **Every Resend webhook today receives all of the team's events** (filtered only by event type), so each app currently sees the other apps' events.
 
@@ -129,6 +132,7 @@ I'll open one PR per WG task on `feat/air-XXXX-<slug>` branches, with Angel revi
 ## 6. Next step after approval
 
 Start **WG-020 (AIR-1841)**: an isolated spike proving Effect v4 PersistedQueue + `layerStoreRedis` on Bun against local Redis.
+
 - Contract tests: offer, take, retry, crash/lock recovery, competing workers, repeated IDs.
 - A Redis command inventory, plus idle polling cost measurement.
 
