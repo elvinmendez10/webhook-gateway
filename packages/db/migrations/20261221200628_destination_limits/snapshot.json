@@ -1,0 +1,279 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "435e48db-ab90-47fd-9aa0-642759e10ac4",
+	"prevIds": ["40fae37f-f3e1-4ef7-86a9-6850ac9cd11c"],
+	"footprints": [
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "destination_limits"],
+			"writes": [
+				"s|tbl|public.destination_limits",
+				"n|tbl|public.destination_limits",
+				"e|tbl|public.destination_limits",
+				"n|rel|public.destination_limits",
+				"n|type|public.destination_limits",
+				"n|rel|public.destination_limits_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "deliveries", "rate_admitted_at"],
+			"writes": [
+				"s|col|public.deliveries.rate_admitted_at",
+				"n|col|public.deliveries.rate_admitted_at",
+				"e|col|public.deliveries.rate_admitted_at"
+			],
+			"reads": ["n|tbl|public.deliveries", "n|sch|public"]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "destination_limits"],
+			"writes": [
+				"s|fk|public.destination_limits.destination_limits_destination_id_destinations_id_fkey",
+				"n|fk|public.destination_limits.destination_limits_destination_id_destinations_id_fkey",
+				"e|fk|public.destination_limits.destination_limits_destination_id_destinations_id_fkey",
+				"n|con|public.destination_limits.destination_limits_destination_id_destinations_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.destination_limits",
+				"n|sch|public",
+				"n|tbl|public.destinations",
+				"n|sch|public",
+				"n|col|public.destination_limits.destination_id",
+				"n|col|public.destinations.id",
+				"e|uniqueness|public.destinations.id"
+			]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "destination_limits",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "deliveries",
+				"name": "rate_admitted_at",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "destination_limits",
+				"name": "destination_id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "destination_limits",
+				"name": "max_concurrency",
+				"type": "integer",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "3",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "destination_limits",
+				"name": "rate_per_second",
+				"type": "integer",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "5",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "destination_limits",
+				"name": "next_slot_at",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "now()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "destination_limits",
+				"name": "breaker_state",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "'closed'",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "destination_limits",
+				"name": "consecutive_failures",
+				"type": "integer",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "0",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "destination_limits",
+				"name": "failure_threshold",
+				"type": "integer",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "5",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "destination_limits",
+				"name": "cool_down_ms",
+				"type": "integer",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "60000",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "destination_limits",
+				"name": "open_until",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "destination_limits",
+				"name": "destination_limits_destination_id_destinations_id_fkey",
+				"nameExplicit": false,
+				"columns": ["destination_id"],
+				"schemaTo": "public",
+				"tableTo": "destinations",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "RESTRICT",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "destination_limits",
+				"name": "destination_limits_pkey",
+				"columns": ["destination_id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "destination_limits",
+				"name": "destination_limits_state_check",
+				"value": "\"breaker_state\" in ('closed', 'open', 'half_open')",
+				"entityType": "checks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "destination_limits",
+				"name": "destination_limits_values_check",
+				"value": "\"max_concurrency\" >= 1 and \"rate_per_second\" >= 1 and \"failure_threshold\" >= 1 and \"cool_down_ms\" >= 1000",
+				"entityType": "checks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "destination_limits",
+				"name": "destination_limits_open_check",
+				"value": "(\"breaker_state\" = 'open') = (\"open_until\" is not null)",
+				"entityType": "checks"
+			}
+		}
+	]
+}

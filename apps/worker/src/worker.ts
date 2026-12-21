@@ -62,6 +62,8 @@ export interface WorkerOptions {
 		readonly leaseMs: number
 		readonly maxAttempts: number
 		readonly pausedRecheckMs?: number
+		/** WG-028: recheck delay when a destination is at its concurrency cap or probing (half-open). */
+		readonly busyRecheckMs?: number
 	}
 	readonly recovery: { readonly intervalMs: number; readonly stalledAfterMs: number }
 }
@@ -85,6 +87,8 @@ export const deliverOnce = (deps: WorkerDeps, options: WorkerOptions, workId: st
 			now: now(),
 			leaseMs: options.delivery.leaseMs,
 			...(options.delivery.pausedRecheckMs !== undefined ? { pausedRecheckMs: options.delivery.pausedRecheckMs } : {}),
+			...(options.delivery.busyRecheckMs !== undefined ? { busyRecheckMs: options.delivery.busyRecheckMs } : {}),
+			...(deps.random ? { random: deps.random } : {}),
 		})
 		if (claim._tag !== "Claimed") return claim._tag
 		const secrets = yield* deps.signingSecrets(claim.secretRef).pipe(Effect.option)
@@ -118,9 +122,18 @@ export const deliverOnce = (deps: WorkerDeps, options: WorkerOptions, workId: st
 				deliveryId: claim.deliveryId,
 				attempt: claim.attempt,
 				outcome: decision._tag,
-				recorded,
+				recorded: recorded.status,
 			}),
 		)
+		if (recorded.breaker)
+			deps.log(
+				JSON.stringify({
+					level: recorded.breaker === "opened" ? "error" : "info",
+					msg: recorded.breaker === "opened" ? "circuit_opened" : "circuit_closed",
+					alert: recorded.breaker === "opened",
+					destinationId: claim.destinationId,
+				}),
+			)
 		return decision._tag
 	})
 

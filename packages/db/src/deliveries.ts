@@ -8,6 +8,9 @@
  * Outcome (one transaction, guarded by lease token + processing state): finish the attempt, move the
  *   delivery (delivered / retrying / dead_letter), complete the current work row and, on retry, schedule
  *   the next generation. A stale lease token changes nothing.
+ * Isolation (WG-028): after the checks above, the destination's limits row is locked and the breaker,
+ *   concurrency and rate are checked atomically (see limits.ts). A deferred delivery gets a new work
+ *   generation at the time it may run; no attempt is started or counted.
  * Recovery: an expired lease becomes an "uncertain" attempt; the delivery is retried (same stable
  *   webhook-id) or dead-lettered when the attempt budget is spent, and its open work row is re-offered.
  */
@@ -17,11 +20,12 @@ import type { DatabaseUnavailable } from "@webhook-gateway/contracts"
 import { attemptOutcomeFor, type Decision, type TransportResult, transition, transitionFor } from "@webhook-gateway/core"
 import { type Db, query } from "./client.ts"
 import * as t from "./schema.ts"
+import { admitToDestination, type BreakerTransition, breakerSignalFor, type DeferReason, recordDestinationHealth } from "./limits.ts"
 import { completeWork, lockOpenWork, scheduleWork } from "./work.ts"
 
 export type ClaimResult =
 	| { readonly _tag: "Stale" }
-	| { readonly _tag: "Waiting"; readonly reason: "not_due" | "paused"; readonly recheckAt?: Date }
+	| { readonly _tag: "Waiting"; readonly reason: "not_due" | "paused" | DeferReason; readonly recheckAt?: Date }
 	| { readonly _tag: "Cancelled" }
 	| {
 			readonly _tag: "Claimed"
@@ -38,7 +42,14 @@ export type ClaimResult =
 
 export const claimDelivery = (
 	db: Db,
-	input: { readonly workId: string; readonly now: Date; readonly leaseMs: number; readonly pausedRecheckMs?: number },
+	input: {
+		readonly workId: string
+		readonly now: Date
+		readonly leaseMs: number
+		readonly pausedRecheckMs?: number
+		readonly busyRecheckMs?: number
+		readonly random?: () => number
+	},
 ): Effect.Effect<ClaimResult, DatabaseUnavailable> =>
 	query("delivery_claim", () =>
 		db.transaction(async (tx): Promise<ClaimResult> => {
@@ -96,11 +107,36 @@ export const claimDelivery = (
 				return { _tag: "Cancelled" }
 			}
 
+			const admission = await admitToDestination(
+				tx,
+				{ destinationId: context.destinationId, admittedAt: delivery.rateAdmittedAt, now: input.now },
+				{
+					...(input.busyRecheckMs !== undefined ? { busyRecheckMs: input.busyRecheckMs } : {}),
+					...(input.random ? { random: input.random } : {}),
+				},
+			)
+			if (admission._tag === "Defer") {
+				const generation = delivery.generation + 1
+				await tx
+					.update(t.deliveries)
+					.set({ generation, ...(admission.reservedSlot ? { rateAdmittedAt: admission.reservedSlot } : {}) })
+					.where(eq(t.deliveries.id, delivery.id))
+				await completeWork(tx, input.workId, input.now)
+				await scheduleWork(tx, { kind: "deliver", entityId: delivery.id, generation, availableAt: admission.until })
+				return { _tag: "Waiting", reason: admission.reason, recheckAt: admission.until }
+			}
+
 			const leaseToken = crypto.randomUUID()
 			const attempt = delivery.attemptCount + 1
 			await tx
 				.update(t.deliveries)
-				.set({ state: "processing", leaseToken, leaseUntil: new Date(input.now.getTime() + input.leaseMs), attemptCount: attempt })
+				.set({
+					state: "processing",
+					leaseToken,
+					leaseUntil: new Date(input.now.getTime() + input.leaseMs),
+					attemptCount: attempt,
+					rateAdmittedAt: null,
+				})
 				.where(eq(t.deliveries.id, delivery.id))
 			await tx
 				.insert(t.deliveryAttempts)
@@ -133,7 +169,7 @@ export const recordDeliveryOutcome = (
 		readonly now: Date
 		readonly pausedRecheckMs?: number
 	},
-): Effect.Effect<"recorded" | "stale_lease", DatabaseUnavailable> =>
+): Effect.Effect<{ readonly status: "recorded" | "stale_lease"; readonly breaker?: BreakerTransition }, DatabaseUnavailable> =>
 	query("delivery_outcome", () =>
 		db.transaction(async (tx) => {
 			const { claim, decision, result, now } = input
@@ -159,7 +195,7 @@ export const recordDeliveryOutcome = (
 				)
 				.returning({ generation: t.deliveries.generation })
 			const row = updated[0]
-			if (!row) return "stale_lease" as const
+			if (!row) return { status: "stale_lease" as const }
 
 			await tx
 				.update(t.deliveryAttempts)
@@ -190,7 +226,8 @@ export const recordDeliveryOutcome = (
 					safeMetadata: { reason: decision.reason },
 				})
 			}
-			return "recorded" as const
+			const breaker = await recordDestinationHealth(tx, { destinationId: claim.destinationId, signal: breakerSignalFor(result), now })
+			return { status: "recorded" as const, ...(breaker ? { breaker } : {}) }
 		}),
 	)
 

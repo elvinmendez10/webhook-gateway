@@ -18,6 +18,7 @@ import {
 	claimDelivery,
 	claimOutboxForRelay,
 	createDestination,
+	setDestinationLimits,
 	createSource,
 	createSubscription,
 	ensureApplication,
@@ -38,6 +39,8 @@ import { queueLayer } from "@webhook-gateway/queue"
 import { generateSigningSecret } from "@webhook-gateway/security"
 import { createFreshDatabase, emailEvent } from "@webhook-gateway/testing"
 import { deliverOnce, routeOnce, runWorker, type WorkerDeps, type WorkerOptions } from "../../src/worker.ts"
+
+const UNLIMITED = { maxConcurrency: 1_000, ratePerSecond: 100_000, failureThreshold: 1_000_000 }
 
 const EMAIL_ID = "4ef9a417-02e9-4d39-ad75-9611e0fcc33c"
 const REDIS_URL = process.env.REDIS_URL ?? "redis://127.0.0.1:6379"
@@ -112,6 +115,8 @@ beforeAll(async () => {
 	for (const n of [1, 2, 3]) {
 		const host = `h${n}.agt.example`
 		const destination = await run(createDestination(db, { appId: appA, approvedHost: host, actor: "t" }))
+		// Not a WG-028 test: lift destination limits so bursts of test deliveries are never deferred.
+		await run(setDestinationLimits(db, destination, UNLIMITED))
 		subscriptionSecrets[`sub/a${n}`] = generateSigningSecret()
 		subsA.push(
 			await run(
@@ -128,6 +133,8 @@ beforeAll(async () => {
 		)
 	}
 	const destB = await run(createDestination(db, { appId: appB, approvedHost: "hooks.qa.example", actor: "t" }))
+	// Not a WG-028 test: lift destination limits so bursts of test deliveries are never deferred.
+	await run(setDestinationLimits(db, destB, UNLIMITED))
 	subscriptionSecrets["sub/b"] = generateSigningSecret()
 	subB = await run(
 		createSubscription(db, {
@@ -283,7 +290,7 @@ describe("WG-025 delivery claims and outcomes", () => {
 		const late = await Effect.runPromise(
 			recordDeliveryOutcome(db, { workId: work!.work_id, claim, result: ok(204), decision: { _tag: "Delivered" }, now: new Date() }),
 		)
-		expect(late).toBe("stale_lease")
+		expect(late.status).toBe("stale_lease")
 		const [state] = await sql`select state from deliveries where id = ${claim.deliveryId}`
 		expect(state.state).toBe("retrying")
 		// Recovery keeps the same stable message id: the next claim continues as attempt 2.
