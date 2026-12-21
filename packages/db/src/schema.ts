@@ -40,7 +40,9 @@ const inList = (values: ReadonlyArray<string>) => sql.raw(`(${values.map((v) => 
 
 export const SOURCE_STATUSES = ["active", "deprecated", "disabled"] as const
 export const APPLICATION_STATUSES = ["active", "suspended", "disabled"] as const
-export const SEND_INTENT_STATES = ["created", "bound", "failed", "expired"] as const
+/** created → sending → bound | failed | uncertain (provider outcome unknown; same-key retry or reconcile). */
+export const SEND_INTENT_STATES = ["created", "sending", "bound", "uncertain", "failed", "expired"] as const
+export const APP_CREDENTIAL_STATUSES = ["active", "revoked"] as const
 export const BINDING_CONFIRMATIONS = ["correlation_token", "trusted_send_response", "operator_grant"] as const
 /** pending → routed | ignored (no matching subscription) | unresolved (owner not found in time) | quarantined (conflict/unknown). */
 export const ROUTING_STATES = ["pending", "routed", "ignored", "unresolved", "quarantined"] as const
@@ -88,6 +90,8 @@ export const providerAccounts = pgTable(
 		environment: text("environment").notNull(),
 		provider: text("provider").notNull(),
 		externalAccountRef: text("external_account_ref").notNull(),
+		/** SecretStore reference of the provider API key used by the optional sending wrapper (WG-016). */
+		apiKeyRef: text("api_key_ref"),
 		createdAt: createdAt(),
 	},
 	(t) => [
@@ -122,6 +126,36 @@ export const sources = pgTable(
 		unique("sources_scope_key").on(t.id, t.orgId, t.environment),
 		check("sources_status_check", sql`${t.status} in ${inList(SOURCE_STATUSES)}`),
 		check("sources_public_id_check", sql`${t.publicId} ~ '^src_[A-Za-z0-9]{16,48}$'`),
+	],
+)
+
+/**
+ * Application API keys (WG-016 app-facing endpoints). Format: gwk_<12-char public prefix>_<secret>.
+ * Only the SHA-256 digest is stored; the plaintext is shown once at creation.
+ */
+export const appCredentials = pgTable(
+	"app_credentials",
+	{
+		id: id(),
+		appId: uuid("app_id").notNull(),
+		orgId: uuid("org_id").notNull(),
+		environment: text("environment").notNull(),
+		keyPrefix: text("key_prefix").notNull().unique("app_credentials_prefix_key"),
+		keyDigest: text("key_digest").notNull(),
+		status: text("status").notNull().default("active"),
+		createdAt: createdAt(),
+		revokedAt: tstz("revoked_at"),
+		lastUsedAt: tstz("last_used_at"),
+	},
+	(t) => [
+		foreignKey({
+			name: "app_credentials_app_scope_fk",
+			columns: [t.appId, t.orgId, t.environment],
+			foreignColumns: [applications.id, applications.orgId, applications.environment],
+		}).onDelete("restrict"),
+		check("app_credentials_status_check", sql`${t.status} in ${inList(APP_CREDENTIAL_STATUSES)}`),
+		check("app_credentials_digest_check", sql`${t.keyDigest} ~ '^[0-9a-f]{64}$'`),
+		check("app_credentials_revoked_check", sql`(${t.status} = 'revoked') = (${t.revokedAt} is not null)`),
 	],
 )
 

@@ -46,6 +46,15 @@ export const makePublicApp = (deps: PublicAppDeps) => {
 		})
 	})
 
+	if (deps.appApi) {
+		const appApi = deps.appApi
+		app.all("/v1/*", (c) => {
+			const url = new URL(c.req.url)
+			url.pathname = url.pathname.slice(3)
+			return appApi.fetch(new Request(url.toString(), c.req.raw))
+		})
+	}
+
 	app.notFound(() => json(404, { error: "not_found" }))
 	app.onError(() => json(500, { error: "internal_error" }))
 	return app

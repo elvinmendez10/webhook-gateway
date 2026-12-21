@@ -1,0 +1,326 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "40fae37f-f3e1-4ef7-86a9-6850ac9cd11c",
+	"prevIds": ["78448a5c-801c-4614-854e-43f1e9f7b4bb"],
+	"footprints": [
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "app_credentials"],
+			"writes": [
+				"s|tbl|public.app_credentials",
+				"n|tbl|public.app_credentials",
+				"e|tbl|public.app_credentials",
+				"n|rel|public.app_credentials",
+				"n|type|public.app_credentials",
+				"n|rel|public.app_credentials_pkey",
+				"n|rel|public.app_credentials_prefix_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "provider_accounts", "api_key_ref"],
+			"writes": [
+				"s|col|public.provider_accounts.api_key_ref",
+				"n|col|public.provider_accounts.api_key_ref",
+				"e|col|public.provider_accounts.api_key_ref"
+			],
+			"reads": ["n|tbl|public.provider_accounts", "n|sch|public"]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "app_credentials"],
+			"writes": [
+				"s|fk|public.app_credentials.app_credentials_app_scope_fk",
+				"n|fk|public.app_credentials.app_credentials_app_scope_fk",
+				"e|fk|public.app_credentials.app_credentials_app_scope_fk",
+				"n|con|public.app_credentials.app_credentials_app_scope_fk"
+			],
+			"reads": [
+				"n|tbl|public.app_credentials",
+				"n|sch|public",
+				"n|tbl|public.applications",
+				"n|sch|public",
+				"n|col|public.app_credentials.app_id",
+				"n|col|public.app_credentials.org_id",
+				"n|col|public.app_credentials.environment",
+				"n|col|public.applications.id",
+				"n|col|public.applications.org_id",
+				"n|col|public.applications.environment",
+				"e|uniqueness|public.applications.environment.id.org_id"
+			]
+		},
+		{
+			"statementType": "alter_check",
+			"statementTarget": ["table", "public", "send_intents"],
+			"writes": ["s|ck|public.send_intents.send_intents_state_check"],
+			"reads": ["n|tbl|public.send_intents", "n|sch|public", "n|col|public.send_intents.state", "e|col|public.send_intents.state"],
+			"sqlHash": "33914d4a2b8ae26c"
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "app_credentials",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "app_credentials",
+				"name": "id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "gen_random_uuid()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "app_credentials",
+				"name": "app_id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "app_credentials",
+				"name": "org_id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "app_credentials",
+				"name": "environment",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "app_credentials",
+				"name": "key_prefix",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "app_credentials",
+				"name": "key_digest",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "app_credentials",
+				"name": "status",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "'active'",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "app_credentials",
+				"name": "created_at",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "now()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "app_credentials",
+				"name": "revoked_at",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "app_credentials",
+				"name": "last_used_at",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "provider_accounts",
+				"name": "api_key_ref",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "app_credentials",
+				"name": "app_credentials_app_scope_fk",
+				"nameExplicit": true,
+				"columns": ["app_id", "org_id", "environment"],
+				"schemaTo": "public",
+				"tableTo": "applications",
+				"columnsTo": ["id", "org_id", "environment"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "RESTRICT",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "app_credentials",
+				"name": "app_credentials_pkey",
+				"columns": ["id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "app_credentials",
+				"name": "app_credentials_prefix_key",
+				"nameExplicit": true,
+				"columns": ["key_prefix"],
+				"nullsNotDistinct": false,
+				"entityType": "uniques"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "app_credentials",
+				"name": "app_credentials_status_check",
+				"value": "\"status\" in ('active', 'revoked')",
+				"entityType": "checks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "app_credentials",
+				"name": "app_credentials_digest_check",
+				"value": "\"key_digest\" ~ '^[0-9a-f]{64}$'",
+				"entityType": "checks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "app_credentials",
+				"name": "app_credentials_revoked_check",
+				"value": "(\"status\" = 'revoked') = (\"revoked_at\" is not null)",
+				"entityType": "checks"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "checks\u0000[\"public\",\"send_intents\",\"send_intents_state_check\"]",
+			"set": {
+				"value": "\"state\" in ('created', 'sending', 'bound', 'uncertain', 'failed', 'expired')"
+			}
+		}
+	]
+}

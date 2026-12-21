@@ -9,11 +9,13 @@ import { constants } from "node:fs"
 import { access, mkdir } from "node:fs/promises"
 import { Cause, Effect, ManagedRuntime, Redacted } from "effect"
 import { loadConfig } from "@webhook-gateway/config"
-import { makeProviderRegistry, SecretStore } from "@webhook-gateway/core"
+import { makeProviderRegistry, makeTokenIssuer, SecretStore } from "@webhook-gateway/core"
 import { checkSchemaReady } from "@webhook-gateway/db"
 import { makeResendAdapter } from "@webhook-gateway/provider-resend"
 import { envSecretStoreLayer, fileSecretStoreLayer, SECRET_REFS } from "@webhook-gateway/security"
 import { makeManagementApp } from "./management-app.ts"
+import { drizzle } from "drizzle-orm/bun-sql/postgres"
+import { makeAppApi } from "./app-api.ts"
 import { makeIngressHandler } from "./ingress.ts"
 import { makeIngressLayer } from "./live.ts"
 import { makePublicApp } from "./public-app.ts"
@@ -73,6 +75,10 @@ const probes = {
 
 const adapters = [makeResendAdapter({ maxBodyBytes: config.limits.resendMaxBodyBytes })]
 const registry = makeProviderRegistry(adapters)
+const correlationKey = Buffer.from((await resolveSecret(SECRET_REFS.correlationKey).catch(() => []))[0] ?? "", "base64")
+if (correlationKey.byteLength < 32)
+	fail(`required secret is not configured: ${SECRET_REFS.correlationKey} (base64 of 32 bytes, see .env.example)`)
+const appApi = makeAppApi({ db: drizzle({ client: sql }), issuer: await Effect.runPromise(makeTokenIssuer(correlationKey)), resolveSecret })
 const ingressRuntime = ManagedRuntime.make(
 	makeIngressLayer({
 		databaseUrl: Redacted.value(config.databaseUrl),
@@ -95,7 +101,7 @@ const providerCeiling = Math.max(config.limits.resendMaxBodyBytes, 1024)
 
 const servers = startListeners({
 	public: {
-		app: makePublicApp({ registry, probes, ingress: makeIngressHandler({ runtime: ingressRuntime }) }),
+		app: makePublicApp({ registry, probes, ingress: makeIngressHandler({ runtime: ingressRuntime }), appApi }),
 		hostname: config.publicListener.host,
 		port: config.publicListener.port,
 		maxRequestBodySize: providerCeiling,
