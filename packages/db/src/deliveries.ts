@@ -69,6 +69,7 @@ export const claimDelivery = (
 
 			const [context] = await tx
 				.select({
+					appStatus: t.applications.status,
 					subscriptionEnabled: t.subscriptions.enabled,
 					url: t.subscriptionVersions.url,
 					secretRef: t.subscriptionVersions.secretRef,
@@ -79,6 +80,7 @@ export const claimDelivery = (
 				})
 				.from(t.subscriptionVersions)
 				.innerJoin(t.subscriptions, eq(t.subscriptions.id, t.subscriptionVersions.subscriptionId))
+				.innerJoin(t.applications, eq(t.applications.id, t.subscriptions.appId))
 				.innerJoin(t.destinations, eq(t.destinations.id, t.subscriptionVersions.destinationId))
 				.leftJoin(
 					t.eventGrants,
@@ -98,7 +100,7 @@ export const claimDelivery = (
 					return false
 				}
 			})()
-			if (!context.subscriptionEnabled || !context.destinationEnabled || !hostOk) {
+			if (context.appStatus !== "active" || !context.subscriptionEnabled || !context.destinationEnabled || !hostOk) {
 				const recheckAt = new Date(input.now.getTime() + (input.pausedRecheckMs ?? 5 * 60_000))
 				const generation = delivery.generation + 1
 				await tx.update(t.deliveries).set({ generation }).where(eq(t.deliveries.id, delivery.id))

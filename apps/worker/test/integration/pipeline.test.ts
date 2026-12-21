@@ -473,16 +473,18 @@ test("WG-018 encrypted audio and transcripts reach only their owner, retries and
 	const transcript = await receive("post_call_transcription", { transcript: [{ role: "user", message: "private phrase" }] })
 	expect(recording.eventId).not.toBe(transcript.eventId)
 	expect((await receive("post_call_audio", audio))._tag).toBe("Duplicate")
-	await Promise.all(
-		[recording, transcript].map(async ({ eventId }) => {
-			const rows = await deliveryWork(eventId)
-			expect(rows.map((r) => r.app_id)).toEqual([appA])
-			const [row] = await sql`select body,body_ref from deliveries where event_id=${eventId}`
-			expect(row.body).toBeNull()
-			expect(row.body_ref).toMatch(/^[a-f0-9]{40}$/)
-			expect(await run(deliverOnce(deps, options, rows[0]!.work_id))).toBe("Delivered")
-		}),
-	)
+	// The two deliveries share a destination. Serialize claims to avoid racing their
+	// admission timestamps. Concurrent rate admission has its own isolation tests.
+	const checkDelivery = async (eventId: string) => {
+		const rows = await deliveryWork(eventId)
+		expect(rows.map((r) => r.app_id)).toEqual([appA])
+		const [row] = await sql`select body,body_ref from deliveries where event_id=${eventId}`
+		expect(row.body).toBeNull()
+		expect(row.body_ref).toMatch(/^[a-f0-9]{40}$/)
+		expect(await run(deliverOnce(deps, options, rows[0]!.work_id))).toBe("Delivered")
+	}
+	await checkDelivery(recording.eventId)
+	await checkDelivery(transcript.eventId)
 	expect(transport.requests.map((r) => JSON.parse(r.body).data)).toEqual(
 		expect.arrayContaining([
 			expect.objectContaining(audio),
@@ -493,4 +495,22 @@ test("WG-018 encrypted audio and transcripts reach only their owner, retries and
 	expect(await deliveryWork(failure.eventId)).toHaveLength(0)
 	expect((await sql`select routing_state from events where id=${failure.eventId}`)[0].routing_state).toBe("quarantined")
 	expect(logs.join("")).not.toContain("private phrase")
+})
+
+test("suspension blocks new subscriptions from matching and prevents already queued sends", async () => {
+	const transport = scripted(() => ok(204))
+	const deps = depsWith(transport.send)
+	const before = await ingest("msg_before_suspend")
+	await run(routeOnce(deps, options, before.routeWorkId))
+	const [queued] = await deliveryWork(before.eventId)
+	expect(queued).toBeDefined()
+	await sql`update applications set status='suspended' where id=${appA}`
+	try {
+		const during = await ingest("msg_during_suspend")
+		expect(await run(routeOnce(deps, options, during.routeWorkId))).toEqual({ _tag: "Routed", deliveries: 0, state: "ignored" })
+		expect(await run(deliverOnce(deps, options, queued!.work_id))).toBe("Waiting")
+		expect(transport.requests).toHaveLength(0)
+	} finally {
+		await sql`update applications set status='active' where id=${appA}`
+	}
 })
