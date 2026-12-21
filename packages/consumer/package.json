@@ -1,19 +1,24 @@
 {
 	"name": "@webhook-gateway/consumer",
 	"private": true,
-	"description": "Receiving SDK and idempotency helper for apps (WG-030)",
+	"description": "Receiving SDK for apps: Standard Webhooks verification, typed handlers and transactional deduplication (WG-030)",
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts"
 	},
 	"scripts": {
-		"typecheck": "tsc --noEmit -p ."
+		"typecheck": "tsc --noEmit -p .",
+		"test": "bun test test/unit",
+		"test:integration": "bun test test/integration"
 	},
 	"dependencies": {
 		"standardwebhooks": "catalog:"
 	},
 	"devDependencies": {
 		"@types/bun": "catalog:",
+		"@webhook-gateway/contracts": "workspace:*",
+		"@webhook-gateway/security": "workspace:*",
+		"@webhook-gateway/testing": "workspace:*",
 		"typescript": "catalog:"
 	}
 }

@@ -35,7 +35,9 @@
     "apps/fixtures": {
       "name": "@webhook-gateway/fixtures",
       "dependencies": {
+        "@webhook-gateway/consumer": "workspace:*",
         "@webhook-gateway/testing": "workspace:*",
+        "hono": "5.0.4",
         "standardwebhooks": "catalog:",
       },
       "devDependencies": {
@@ -57,6 +59,7 @@
       },
       "devDependencies": {
         "@types/bun": "catalog:",
+        "@webhook-gateway/consumer": "workspace:*",
         "@webhook-gateway/testing": "workspace:*",
         "drizzle-orm": "1.0.0-rc.6",
         "standardwebhooks": "catalog:",
@@ -80,6 +83,9 @@
       },
       "devDependencies": {
         "@types/bun": "catalog:",
+        "@webhook-gateway/contracts": "workspace:*",
+        "@webhook-gateway/security": "workspace:*",
+        "@webhook-gateway/testing": "workspace:*",
         "typescript": "catalog:",
       },
     },

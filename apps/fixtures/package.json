@@ -10,10 +10,13 @@
 		"typecheck": "tsc --noEmit -p .",
 		"dev": "bun --watch src/receiver.ts",
 		"receiver": "bun src/receiver.ts",
-		"send:resend": "bun src/send-resend.ts"
+		"send:resend": "bun src/send-resend.ts",
+		"consumer-example": "bun src/consumer-example.ts"
 	},
 	"dependencies": {
+		"@webhook-gateway/consumer": "workspace:*",
 		"@webhook-gateway/testing": "workspace:*",
+		"hono": "5.0.4",
 		"standardwebhooks": "catalog:"
 	},
 	"devDependencies": {

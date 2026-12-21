@@ -25,6 +25,7 @@
 	},
 	"devDependencies": {
 		"@types/bun": "catalog:",
+		"@webhook-gateway/consumer": "workspace:*",
 		"@webhook-gateway/testing": "workspace:*",
 		"drizzle-orm": "1.0.0-rc.6",
 		"standardwebhooks": "catalog:",
