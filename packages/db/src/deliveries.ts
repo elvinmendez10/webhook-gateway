@@ -78,7 +78,10 @@ export const claimDelivery = (
 				.from(t.subscriptionVersions)
 				.innerJoin(t.subscriptions, eq(t.subscriptions.id, t.subscriptionVersions.subscriptionId))
 				.innerJoin(t.destinations, eq(t.destinations.id, t.subscriptionVersions.destinationId))
-				.leftJoin(t.eventGrants, and(eq(t.eventGrants.eventId, delivery.eventId), eq(t.eventGrants.appId, delivery.appId)))
+				.leftJoin(
+					t.eventGrants,
+					and(eq(t.eventGrants.eventId, delivery.eventId), eq(t.eventGrants.appId, delivery.appId), isNull(t.eventGrants.revokedAt)),
+				)
 				.where(eq(t.subscriptionVersions.id, delivery.subscriptionVersionId))
 
 			if (!context || !context.grantApp) {
@@ -147,7 +150,8 @@ export const claimDelivery = (
 				leaseToken,
 				cycle: delivery.cycle,
 				attempt,
-				firstAttemptAt: delivery.createdAt,
+				// Max age counts from the start of this cycle, so a replayed delivery gets a fresh retry window.
+				firstAttemptAt: delivery.cycleStartedAt,
 				url: context.url,
 				body: delivery.body,
 				secretRef: context.secretRef,

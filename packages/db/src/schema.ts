@@ -459,6 +459,8 @@ export const eventGrants = pgTable(
 		environment: text("environment").notNull(),
 		projectionPolicy: text("projection_policy").notNull().default("standard"),
 		grantedAt: tstz("granted_at").notNull().defaultNow(),
+		/** WG-029 emergency revoke: kept (deliveries reference it), but no new attempt or replay may use it. */
+		revokedAt: tstz("revoked_at"),
 	},
 	(t) => [
 		primaryKey({ name: "event_grants_pkey", columns: [t.eventId, t.appId] }),
@@ -493,6 +495,8 @@ export const deliveries = pgTable(
 		cycle: integer("cycle").notNull().default(1),
 		generation: integer("generation").notNull().default(1),
 		attemptCount: integer("attempt_count").notNull().default(0),
+		/** Start of the current delivery cycle: the retry policy's max age is measured from here (WG-029 replay). */
+		cycleStartedAt: tstz("cycle_started_at").notNull().defaultNow(),
 		dueAt: tstz("due_at").notNull().defaultNow(),
 		leaseToken: uuid("lease_token"),
 		leaseUntil: tstz("lease_until"),
@@ -613,6 +617,33 @@ export const replayRequests = pgTable(
 		}).onDelete("restrict"),
 		unique("replay_requests_idempotency_key").on(t.appId, t.idempotencyKey),
 		check("replay_requests_cycle_check", sql`${t.cycle} >= 2`),
+	],
+)
+
+/** WG-029: restricted re-routing of quarantined/unresolved events after correction (idempotent per org). */
+export const reprocessRequests = pgTable(
+	"reprocess_requests",
+	{
+		id: id(),
+		orgId: uuid("org_id").notNull(),
+		environment: text("environment").notNull(),
+		eventId: uuid("event_id").notNull(),
+		idempotencyKey: text("idempotency_key").notNull(),
+		requestDigest: text("request_digest").notNull(),
+		routingWorkId: uuid("routing_work_id").notNull(),
+		previousState: text("previous_state").notNull(),
+		reason: text("reason").notNull(),
+		requestedBy: text("requested_by").notNull(),
+		createdAt: createdAt(),
+	},
+	(t) => [
+		foreignKey({
+			name: "reprocess_requests_event_scope_fk",
+			columns: [t.eventId, t.orgId, t.environment],
+			foreignColumns: [events.id, events.orgId, events.environment],
+		}).onDelete("restrict"),
+		unique("reprocess_requests_idempotency_key").on(t.orgId, t.idempotencyKey),
+		check("reprocess_requests_previous_state_check", sql`${t.previousState} in ('quarantined', 'unresolved')`),
 	],
 )
 

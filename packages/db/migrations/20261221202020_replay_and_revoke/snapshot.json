@@ -1,0 +1,330 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "f7739198-d9ad-4e9b-9514-0be060d4b9b4",
+	"prevIds": ["435e48db-ab90-47fd-9aa0-642759e10ac4"],
+	"footprints": [
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "reprocess_requests"],
+			"writes": [
+				"s|tbl|public.reprocess_requests",
+				"n|tbl|public.reprocess_requests",
+				"e|tbl|public.reprocess_requests",
+				"n|rel|public.reprocess_requests",
+				"n|type|public.reprocess_requests",
+				"n|rel|public.reprocess_requests_pkey",
+				"n|rel|public.reprocess_requests_idempotency_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "deliveries", "cycle_started_at"],
+			"writes": [
+				"s|col|public.deliveries.cycle_started_at",
+				"n|col|public.deliveries.cycle_started_at",
+				"e|col|public.deliveries.cycle_started_at"
+			],
+			"reads": ["n|tbl|public.deliveries", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "event_grants", "revoked_at"],
+			"writes": ["s|col|public.event_grants.revoked_at", "n|col|public.event_grants.revoked_at", "e|col|public.event_grants.revoked_at"],
+			"reads": ["n|tbl|public.event_grants", "n|sch|public"]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "reprocess_requests"],
+			"writes": [
+				"s|fk|public.reprocess_requests.reprocess_requests_event_scope_fk",
+				"n|fk|public.reprocess_requests.reprocess_requests_event_scope_fk",
+				"e|fk|public.reprocess_requests.reprocess_requests_event_scope_fk",
+				"n|con|public.reprocess_requests.reprocess_requests_event_scope_fk"
+			],
+			"reads": [
+				"n|tbl|public.reprocess_requests",
+				"n|sch|public",
+				"n|tbl|public.events",
+				"n|sch|public",
+				"n|col|public.reprocess_requests.event_id",
+				"n|col|public.reprocess_requests.org_id",
+				"n|col|public.reprocess_requests.environment",
+				"n|col|public.events.id",
+				"n|col|public.events.org_id",
+				"n|col|public.events.environment",
+				"e|uniqueness|public.events.environment.id.org_id"
+			]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "reprocess_requests",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "deliveries",
+				"name": "cycle_started_at",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "now()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "event_grants",
+				"name": "revoked_at",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "reprocess_requests",
+				"name": "id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "gen_random_uuid()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "reprocess_requests",
+				"name": "org_id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "reprocess_requests",
+				"name": "environment",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "reprocess_requests",
+				"name": "event_id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "reprocess_requests",
+				"name": "idempotency_key",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "reprocess_requests",
+				"name": "request_digest",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "reprocess_requests",
+				"name": "routing_work_id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "reprocess_requests",
+				"name": "previous_state",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "reprocess_requests",
+				"name": "reason",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "reprocess_requests",
+				"name": "requested_by",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "reprocess_requests",
+				"name": "created_at",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "now()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "reprocess_requests",
+				"name": "reprocess_requests_event_scope_fk",
+				"nameExplicit": true,
+				"columns": ["event_id", "org_id", "environment"],
+				"schemaTo": "public",
+				"tableTo": "events",
+				"columnsTo": ["id", "org_id", "environment"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "RESTRICT",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "reprocess_requests",
+				"name": "reprocess_requests_pkey",
+				"columns": ["id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "reprocess_requests",
+				"name": "reprocess_requests_idempotency_key",
+				"nameExplicit": true,
+				"columns": ["org_id", "idempotency_key"],
+				"nullsNotDistinct": false,
+				"entityType": "uniques"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "reprocess_requests",
+				"name": "reprocess_requests_previous_state_check",
+				"value": "\"previous_state\" in ('quarantined', 'unresolved')",
+				"entityType": "checks"
+			}
+		}
+	]
+}
