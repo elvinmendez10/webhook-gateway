@@ -29,7 +29,9 @@
 		"infra:up": "docker --context orbstack compose --env-file .env -f infra/compose.yaml up -d --wait",
 		"infra:stop": "docker --context orbstack compose -f infra/compose.yaml stop",
 		"infra:status": "docker --context orbstack compose -f infra/compose.yaml ps",
-		"db:migrate": "bun run packages/db/scripts/migrate.ts"
+		"db:migrate": "bun run packages/db/scripts/migrate.ts",
+		"local:up": "bun run infra:up && bun run db:migrate",
+		"local:stop": "bun run infra:stop"
 	},
 	"devDependencies": {
 		"@types/bun": "catalog:",

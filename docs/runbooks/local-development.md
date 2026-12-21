@@ -13,14 +13,45 @@ docker --context orbstack info >/dev/null && echo ok
 ## First run
 
 ```sh
-cp .env.example .env                # then set a random POSTGRES_PASSWORD and the same value in DATABASE_URL
+cp .env.example .env                # set a random POSTGRES_PASSWORD (same value in DATABASE_URL) and SECRET_MANAGEMENT_API_TOKEN
 bun install --frozen-lockfile
-bun run infra:up                    # Postgres 17 + Redis 7.4 on 127.0.0.1, persistent named volumes
+bun run local:up                    # infra:up (Postgres 17 + Redis 7.4 on 127.0.0.1) + db:migrate
 bun run check                       # format, lint, typecheck, unit tests
-bun run test:integration            # needs infra:up (Redis queue contract suite)
+bun run test:integration            # PostgreSQL schema tests + Redis queue contract suite
+bun run dev                         # API (public :3000, management :3001) + fixture receiver (:4010), with --watch
 ```
 
-To generate a password: `openssl rand -hex 24`. `.env` is git-ignored; never commit it.
+To generate secrets: `openssl rand -hex 24`. `.env` and `.local/` are git-ignored; never commit them.
+
+## Database migrations
+
+```sh
+bun run db:migrate                  # applies pending migrations under an advisory lock; safe to run concurrently
+bun run --cwd packages/db generate  # after changing packages/db/src/schema.ts: writes a new SQL migration (commit it)
+```
+
+The API never migrates on startup. `GET /health/ready` reports `database: "down"` until every migration is applied.
+
+## Listeners
+
+| Listener                                            | Default          | Routes                                                                                |
+| --------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------- |
+| Public (providers, through a tunnel in development) | `127.0.0.1:3000` | `POST /hooks/:provider/:sourceId`, `GET /health/live`, `GET /health/ready`            |
+| Management (private, never tunnelled)               | `127.0.0.1:3001` | `/rpc/*` (oRPC, `Authorization: Bearer <SECRET_MANAGEMENT_API_TOKEN>`), health routes |
+
+```sh
+curl -s localhost:3000/health/ready
+curl -s -X POST -H "authorization: Bearer $SECRET_MANAGEMENT_API_TOKEN" -H 'content-type: application/json' -d '{}' localhost:3001/rpc/system/status
+```
+
+Public readiness needs PostgreSQL (with a current schema) and a writable payload directory. Redis being down is reported under `degraded` but does not make ingress unready: accepted work is durable in PostgreSQL.
+
+## Fixtures
+
+```sh
+FIXTURE_SIGNING_SECRET=whsec_… bun run --cwd apps/fixtures receiver          # verifies Standard Webhooks deliveries
+RESEND_FIXTURE_SECRET=whsec_… bun run --cwd apps/fixtures send:resend <sourcePublicId> email.delivered
+```
 
 ## Checks
 
@@ -35,8 +66,8 @@ Redis runs with AOF (`appendonly yes`) and `maxmemory-policy noeviction`, so que
 ## Stop and start
 
 ```sh
-bun run infra:stop                  # routine shutdown; data stays in the named volumes
-bun run infra:up
+bun run local:stop                  # routine shutdown; data stays in the named volumes
+bun run local:up
 ```
 
 **Never run `docker compose down -v` for routine shutdown.** It deletes the `pgdata` and `redisdata` volumes. Only do it to deliberately reset local data.

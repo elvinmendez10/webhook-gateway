@@ -6,8 +6,18 @@
 		"perf": "warn"
 	},
 	"rules": {
-		"no-console": ["error", { "allow": ["warn", "error"] }],
-		"no-underscore-dangle": ["error", { "allow": ["_tag"] }]
+		"no-console": [
+			"error",
+			{
+				"allow": ["warn", "error"]
+			}
+		],
+		"no-underscore-dangle": [
+			"error",
+			{
+				"allow": ["_tag"]
+			}
+		]
 	},
 	"overrides": [
 		{
@@ -15,6 +25,12 @@
 			"rules": {
 				"no-console": "off",
 				"no-await-in-loop": "off"
+			}
+		},
+		{
+			"files": ["apps/*/src/main.ts", "packages/*/scripts/**"],
+			"rules": {
+				"no-console": "off"
 			}
 		}
 	],

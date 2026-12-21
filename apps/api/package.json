@@ -7,13 +7,21 @@
 		".": "./src/index.ts"
 	},
 	"scripts": {
-		"typecheck": "tsc --noEmit -p ."
+		"typecheck": "tsc --noEmit -p .",
+		"test": "bun test test",
+		"dev": "bun --watch src/main.ts",
+		"start": "bun src/main.ts"
 	},
 	"dependencies": {
+		"@orpc/server": "1.17.4",
 		"@webhook-gateway/config": "workspace:*",
 		"@webhook-gateway/contracts": "workspace:*",
 		"@webhook-gateway/core": "workspace:*",
-		"effect": "catalog:"
+		"@webhook-gateway/db": "workspace:*",
+		"@webhook-gateway/provider-resend": "workspace:*",
+		"@webhook-gateway/security": "workspace:*",
+		"effect": "catalog:",
+		"hono": "5.0.4"
 	},
 	"devDependencies": {
 		"@types/bun": "catalog:",

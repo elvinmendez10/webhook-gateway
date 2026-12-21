@@ -7,10 +7,14 @@
 		".": "./src/index.ts"
 	},
 	"scripts": {
-		"typecheck": "tsc --noEmit -p ."
+		"typecheck": "tsc --noEmit -p .",
+		"dev": "bun --watch src/receiver.ts",
+		"receiver": "bun src/receiver.ts",
+		"send:resend": "bun src/send-resend.ts"
 	},
 	"dependencies": {
-		"@webhook-gateway/contracts": "workspace:*"
+		"@webhook-gateway/testing": "workspace:*",
+		"standardwebhooks": "catalog:"
 	},
 	"devDependencies": {
 		"@types/bun": "catalog:",
