@@ -24,6 +24,7 @@ Enforce every limit in PostgreSQL, inside the delivery claim transaction.
   - A delivery over the rate reserves the next slot in `deliveries.rate_admitted_at` and is rescheduled to it.
   - A backlog drains at exactly the configured rate. Each item is handled about twice instead of spinning.
   - A slot left unused for more than 10s is forfeited, so stale slots can't be spent together as a burst.
+  - Actual send starts are also kept at least `1s / rate_per_second` apart (`last_admitted_at`). Deliveries can return later than their slot (relay latency, busy consumers), so slots alone would let several late ones start together; the minimum gap prevents that burst. It's rounded down to whole milliseconds, so rates above 1000/s don't enforce one.
 - **Circuit breaker:** consecutive network errors, timeouts and 5xx count as failures. 429 is neutral, because Retry-After already handles it. Any other response proves the destination is reachable.
   - After `failure_threshold` failures (default 5), the breaker opens for `cool_down_ms` (default 60s).
   - Deferred deliveries wake up spread over a short window after the cool-down, not all at once.

@@ -299,6 +299,8 @@ export const destinationLimits = pgTable(
 		maxConcurrency: integer("max_concurrency").notNull().default(3),
 		ratePerSecond: integer("rate_per_second").notNull().default(5),
 		nextSlotAt: tstz("next_slot_at").notNull().defaultNow(),
+		/** Start time of the latest admitted send: actual starts are never closer than 1/rate. */
+		lastAdmittedAt: tstz("last_admitted_at"),
 		breakerState: text("breaker_state").notNull().default("closed"),
 		consecutiveFailures: integer("consecutive_failures").notNull().default(0),
 		failureThreshold: integer("failure_threshold").notNull().default(5),

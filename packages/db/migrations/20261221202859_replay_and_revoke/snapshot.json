@@ -2,7 +2,7 @@
 	"type": "diff",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "f7739198-d9ad-4e9b-9514-0be060d4b9b4",
+	"id": "cd4d748b-b87c-485f-8dd4-fee9ce04eb60",
 	"prevIds": ["435e48db-ab90-47fd-9aa0-642759e10ac4"],
 	"footprints": [
 		{
@@ -28,6 +28,16 @@
 				"e|col|public.deliveries.cycle_started_at"
 			],
 			"reads": ["n|tbl|public.deliveries", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "destination_limits", "last_admitted_at"],
+			"writes": [
+				"s|col|public.destination_limits.last_admitted_at",
+				"n|col|public.destination_limits.last_admitted_at",
+				"e|col|public.destination_limits.last_admitted_at"
+			],
+			"reads": ["n|tbl|public.destination_limits", "n|sch|public"]
 		},
 		{
 			"statementType": "add_column",
@@ -80,6 +90,22 @@
 				"notNull": true,
 				"dimensions": 0,
 				"default": "now()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "destination_limits",
+				"name": "last_admitted_at",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
 				"generated": null,
 				"identity": null,
 				"entityType": "columns"

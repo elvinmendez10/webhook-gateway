@@ -17,5 +17,6 @@ CREATE TABLE "reprocess_requests" (
 ALTER TABLE "deliveries" ADD COLUMN "cycle_started_at" timestamp with time zone DEFAULT now() NOT NULL;--> statement-breakpoint
 -- Existing deliveries are in their first cycle, which started when they were created.
 UPDATE "deliveries" SET "cycle_started_at" = "created_at";--> statement-breakpoint
+ALTER TABLE "destination_limits" ADD COLUMN "last_admitted_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "event_grants" ADD COLUMN "revoked_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "reprocess_requests" ADD CONSTRAINT "reprocess_requests_event_scope_fk" FOREIGN KEY ("event_id","org_id","environment") REFERENCES "events"("id","org_id","environment") ON DELETE RESTRICT;
