@@ -20,7 +20,8 @@ import { makeAppApi } from "./app-api.ts"
 import { makeIngressHandler } from "./ingress.ts"
 import { makeIngressLayer } from "./live.ts"
 import { makePublicApp } from "./public-app.ts"
-import { startListeners } from "./server.ts"
+import { sandboxOrigin } from "./sandbox.ts"
+import { startListener, startListeners } from "./server.ts"
 import type { CheckStatus } from "./types.ts"
 
 const MANAGEMENT_TOKEN_REF = SECRET_REFS.managementToken
@@ -103,9 +104,20 @@ if (startupExit._tag === "Failure") {
 }
 const providerCeiling = Math.max(...adapters.map((adapter) => adapter.maxBodyBytes))
 
+const publicApp = makePublicApp({ registry, probes, ingress: makeIngressHandler({ runtime: ingressRuntime }), appApi })
+const args = process.argv.slice(2)
+if (args.length && args[0] !== "--sandbox-hooks") fail("Unexpected API arguments")
+const sandbox = args.length
+	? startListener({
+			app: sandboxOrigin(publicApp, config.environment, args.slice(1)),
+			hostname: "127.0.0.1",
+			port: 3099,
+			maxRequestBodySize: providerCeiling,
+		})
+	: undefined
 const servers = startListeners({
 	public: {
-		app: makePublicApp({ registry, probes, ingress: makeIngressHandler({ runtime: ingressRuntime }), appApi }),
+		app: publicApp,
 		hostname: config.publicListener.host,
 		port: config.publicListener.port,
 		maxRequestBodySize: providerCeiling,
@@ -128,6 +140,7 @@ console.log(
 		level: "info",
 		msg: "listening",
 		environment: config.environment,
+		sandbox: sandbox?.port,
 		public: `${config.publicListener.host}:${servers.publicServer.port}`,
 		management: `${config.managementListener.host}:${servers.managementServer.port}`,
 		providers: registry.providers,
@@ -139,7 +152,7 @@ const shutdown = async (signal: string) => {
 	if (stopping) return
 	stopping = true
 	console.log(JSON.stringify({ level: "info", msg: "shutting down", signal }))
-	await servers.stop()
+	await Promise.all([servers.stop(), sandbox?.stop()])
 	await ingressRuntime.dispose()
 	redis?.close()
 	await sql.close()

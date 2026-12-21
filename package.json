@@ -32,6 +32,7 @@
 		"db:migrate": "bun run packages/db/scripts/migrate.ts",
 		"local:up": "bun run infra:up && bun run db:migrate",
 		"local:stop": "bun run infra:stop",
+		"gw:sandbox": "bun run apps/api/src/main.ts --sandbox-hooks",
 		"gw:bootstrap": "bun run packages/db/scripts/bootstrap.ts",
 		"gw:app-key": "bun run packages/db/scripts/app-key.ts"
 	},

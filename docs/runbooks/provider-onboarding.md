@@ -1,0 +1,70 @@
+# Test provider webhooks through a development tunnel
+
+Use isolated development accounts with a free webhook slot and synthetic call and email content. Leave all existing production endpoints enabled. A successful test here proves durable receipt. Delivery to an app also requires an owner binding, subscription and worker.
+
+## Start locally
+
+Follow [local setup](local-development.md) through migrations. Stop any other API process using these ports. Use the default loopback listeners, a development database, a dedicated payload directory and fresh development keys. Run these commands once per sandbox from the repository root.
+
+```sh
+bun run gw:bootstrap --org Sandbox --env development --app pilot \
+  --provider resend --account resend-dev --secret-ref resend/dev/webhook
+bun run gw:bootstrap --org Sandbox --env development --app pilot \
+  --provider elevenlabs --account elevenlabs-dev --secret-ref elevenlabs/dev/webhook
+```
+
+Copy the two public IDs beginning with `src_` from the printed URLs. The source UUIDs are internal. Reuse the same IDs across restarts. Repeating bootstrap creates new sources.
+
+```sh
+export RESEND_ID='src_REPLACE_WITH_RESEND_ID'
+export ELEVEN_ID='src_REPLACE_WITH_ELEVENLABS_ID'
+bun run gw:sandbox "$RESEND_ID" "$ELEVEN_ID"
+```
+
+In a second terminal, check `curl -fsS http://127.0.0.1:3000/health/ready`. Confirm PostgreSQL and Redis bind only to loopback with `bun run infra:status`. Check the startup log for sandbox port 3099. Only forward this port. The regular API on 3000 also serves app requests. Management on 3001, PostgreSQL on 5432 and Redis on 6379 must remain private.
+
+## Register the endpoints
+
+Use a temporary [Cloudflare Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) for synthetic data only. Disable request capture if using another tunnel. Never use a tunnel that modifies request bodies or removes signature headers.
+
+```sh
+cloudflared tunnel --url http://127.0.0.1:3099
+```
+
+Set `BASE` to the printed HTTPS origin without a trailing slash in a terminal with both IDs exported. The following checks should all return 404. Stop the tunnel immediately if any return a successful response. Inspect the tunnel configuration separately to confirm there are no additional TCP forwards.
+
+```sh
+for path in /health/ready /rpc/system/status /v1/send-intents "/hooks/resend/$ELEVEN_ID"; do
+  curl -sS -o /dev/null -w '%{http_code}\n' -X POST "$BASE$path"
+done
+```
+
+1. In [Resend Webhooks](https://resend.com/docs/dashboard/webhooks/introduction), register `$BASE/hooks/resend/$RESEND_ID` for email delivery events. Put its endpoint signing secret in the ignored root `.env` as `SECRET_RESEND_DEV_WEBHOOK`.
+2. In the isolated ElevenLabs workspace, configure [post-call webhooks](https://elevenlabs.io/docs/eleven-agents/workflows/post-call-webhooks) with HMAC authentication at `$BASE/hooks/elevenlabs/$ELEVEN_ID`. Set `SECRET_ELEVENLABS_DEV_WEBHOOK` to the signing secret. Use a test agent and enable transcription. Enable audio only for an approved synthetic recording.
+3. Restart the sandbox command with the same IDs to reload secrets. Keep the tunnel running. Unsigned POSTs with body `{}` to each registered URL should now return 401. Never supply provider API keys as webhook secrets.
+4. Send a test email to a controlled inbox and complete a test agent conversation. Check each provider's delivery history for HTTP 200 and the gateway log for an event committed with status `accepted`. Match each request ID and internal event ID to the corresponding provider. Confirm separate audio and transcription records if both were enabled.
+5. Replay an identical delivery where supported. Expect `duplicate` and one event row. Record UTC time, provider, type, outcome and event ID in the rollout checklist. Omit signatures, transcripts, recordings and recipient details.
+
+Inspect only safe metadata in the development database.
+
+```sql
+SELECT e.id, e.native_type, e.received_at, e.routing_state, e.quarantine_reason
+FROM events e
+WHERE e.received_at > now() - interval '30 minutes'
+ORDER BY e.received_at DESC;
+```
+
+## Troubleshooting and shutdown
+
+| Result                          | Action                                                                                                                                                                                                   |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No request or tunnel error      | Check the current HTTPS origin and local listener. Quick Tunnel hostnames change on restart. Recheck endpoint enabled status and event selections.                                                       |
+| 401                             | Verify the source-specific signing secret, system clock and unmodified bytes. Preserve all Svix headers or ElevenLabs-Signature. During rotation list current then previous secret separated by a space. |
+| 404                             | Verify the provider, public ID, source status and sandbox argument order.                                                                                                                                |
+| 413                             | Compare the encoded body size with the proxy limit and provider cap. Audio includes base64 overhead.                                                                                                     |
+| 503                             | Check source secrets, database schema, free disk space and overload. Restore service before replay. Redis downtime delays forwarding but should allow durable receipt.                                   |
+| 200 with quarantine or conflict | Inspect the reason and event identity before any replay. Acknowledgement alone does not authorize delivery. Check ownership separately if the worker quarantines an accepted event.                      |
+
+Check each provider's delivery history after an outage. Retry policies differ and repeated failures can disable endpoints. Restore the underlying dependency, re-enable the sandbox endpoint if needed and reconcile missing events. Never assume all missed events will be retried automatically.
+
+Disable or remove only the temporary sandbox registrations before stopping the tunnel. Then stop the sandbox API and remove temporary signing secrets. Keep production migration and rollback separate from these checks.

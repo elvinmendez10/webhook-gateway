@@ -6,6 +6,7 @@
  */
 import { createHmac } from "node:crypto"
 import { makeElevenLabsAdapter } from "@webhook-gateway/provider-elevenlabs"
+import { sandboxOrigin } from "../../src/sandbox.ts"
 import { SQL } from "bun"
 import { mkdtemp, rm, readdir } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -212,7 +213,10 @@ describe("ingress pipeline", () => {
 		)
 		const el = await Effect.runPromise(createSource(db, { providerAccountId, secretRef: "el/test", actor: "test" }))
 		const path = "/hooks/elevenlabs/" + el.publicId
-		const app = appFor(runtime)
+		const app = sandboxOrigin(appFor(runtime), "development", [source.publicId, el.publicId])
+		const email = emailEvent("email.delivered")
+		expect((await post(app, `/hooks/resend/${source.publicId}`, email, signed(email, "msg_sandbox"))).status).toBe(200)
+		expect((await post(app, `/hooks/resend/${orphanSource.publicId}`, email, signed(email))).status).toBe(404)
 		const t = Math.floor(Date.now() / 1000)
 		const body = JSON.stringify({
 			type: "post_call_audio",

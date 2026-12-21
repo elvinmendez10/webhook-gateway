@@ -137,3 +137,5 @@ REDIS_URL='rediss://default:<password>@<db>.upstash.io:6379' bun run --cwd packa
 ```
 
 Findings and cost measurements: [docs/spikes/wg-020-persisted-queue-findings.md](../spikes/wg-020-persisted-queue-findings.md).
+
+See [provider onboarding](provider-onboarding.md) for the development-only tunnel listener and live acceptance checks.
