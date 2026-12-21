@@ -10,9 +10,10 @@ import {
 	type PayloadStoreOptions,
 	sourceRepositoryLayer,
 } from "@webhook-gateway/db"
+import { SECRET_REFS } from "@webhook-gateway/security"
 
 /** SecretStore reference holding "<keyId>:<base64 32 bytes>" payload encryption keys, current first. */
-export const PAYLOAD_KEYS_REF = "payloads/encryption-keys"
+export const PAYLOAD_KEYS_REF = SECRET_REFS.payloadKeys
 
 export const payloadStoreFromSecrets = (options: Omit<PayloadStoreOptions, "keys">) =>
 	Layer.effect(
