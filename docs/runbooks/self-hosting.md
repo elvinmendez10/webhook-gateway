@@ -51,3 +51,11 @@ Forward only the intended webhook paths through the reverse proxy. Restrict app 
 - Keep the stop grace period longer than the configured delivery lease. The template provides 75 seconds for the default 60-second lease. For upgrades, take a restore-tested snapshot and verify schema compatibility with the previous image.
 - If the previous image supports the current schema, restore its image tag and run the same Compose up command. Otherwise stop writes and restore the matched database and payload snapshot in isolation, reconcile subsequent provider events, and only then return traffic. Never remove the runtime volume during a restart.
 - Use the [pilot procedure](provider-cutover.md) to pause a single subscription. Rehearse from a clean checkout with `bun run release:check` before changing live endpoints.
+
+## Verify a paired restore
+
+The disposable release check stops the API before the worker starts, dumps PostgreSQL and copies the encrypted files into an empty volume. It keeps the original database under another name and restores the dump into a fresh database. Both runtime services switch to the copied volume. The check requires the pending work count to survive, an earlier webhook to remain a duplicate and the signed email and audio deliveries to reach the authorized receiver.
+
+For a target-host drill, use an isolated network with provider ingress and outbound delivery disabled. Stop all writers, including workers and cleanup jobs, or use a coordinated snapshot. Record the database backup, payload snapshot, image version and encryption key identifiers together. Keep key material separately in the secret store. Restore roles and grants as well as the database and files. Compare pending work and delivery counts with the snapshot before starting workers. Verify decryption with a synthetic recording and route test receipts only to a controlled receiver. Record restore duration and the last recovered event time. Reconcile events after the snapshot and downstream receipts before enabling live delivery.
+
+The disposable check reuses the PostgreSQL cluster, roles and test keys. It does not verify off-host backup retrieval, secret recovery or production recovery times.

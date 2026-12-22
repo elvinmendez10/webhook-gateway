@@ -1,0 +1,6 @@
+# Rehearsal only. Replace the runtime mount so missing files cannot fall back to the original.
+services:
+  api:
+    volumes: ["restored:/var/lib/gateway/payloads"]
+  worker:
+    volumes: ["restored:/var/lib/gateway/payloads"]

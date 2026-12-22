@@ -30,6 +30,7 @@ const command = async (cmd: string[]) => {
 	if (code !== 0) throw new Error(cmd[0] + " failed: " + err.slice(-1200))
 	return out.trim()
 }
+let restored = false
 const compose = (...args: string[]) =>
 	command([
 		"docker",
@@ -42,6 +43,7 @@ const compose = (...args: string[]) =>
 		"infra/compose.runtime.yaml",
 		"-f",
 		"infra/compose.rehearsal.yaml",
+		...(restored ? ["-f", "infra/compose.restored.yaml"] : []),
 		...args,
 	])
 const query = (sql: string) =>
@@ -260,6 +262,22 @@ try {
 	base = await origin()
 	await until("API restart", async () => (await health().catch(() => null))?.ok === true)
 	assert.deepEqual(await send("msg_offline"), [200, "duplicate"])
+	// Quiesce the sole writer before taking the paired snapshot. The worker has never started.
+	await compose("stop", "api")
+	assert.ok(Number(await query("select count(*) from events where payload_ref is not null")) > 0)
+	const db = (...args: string[]) => compose("exec", "-T", "db", ...args)
+	await db("pg_dump", "-U", "gateway", "-Fc", "-f", "/tmp/rehearsal.dump", "rehearsal")
+	await compose("run", "--rm", "--no-deps", "restore")
+	// Keep the original offline and restore under the runtime name with the same restricted roles.
+	await db("psql", "-U", "gateway", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-c", "ALTER DATABASE rehearsal RENAME TO original_snapshot")
+	await db("createdb", "-U", "gateway", "-T", "template0", "rehearsal")
+	await db("pg_restore", "-U", "gateway", "--exit-on-error", "-d", "rehearsal", "/tmp/rehearsal.dump")
+	restored = true
+	assert.equal(await query("select count(*) from outbox where completed_at is null"), String(expected))
+	await compose("up", "-d", "--wait", "--no-deps", "--force-recreate", "--wait-timeout", "60", "api")
+	base = await origin()
+	assert.deepEqual(await send("msg_offline"), [200, "duplicate"])
+	console.log({ restoredPending: expected, duplicateAfterRestore: true })
 	await compose("up", "-d", "--no-deps", "worker")
 	const drainMs = await until(
 		"outbox drain",
