@@ -39,16 +39,16 @@ The gateway receives each provider's events on **one endpoint per provider accou
 
 ## Linear status (Elvin's issues)
 
-| Issue                        | Status      | Notes                                                                                                                       |
-| ---------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
-| WG-013 to 016, WG-020 to 030 | Done        | Ingress, Resend, sending, queue, routing, recovery, delivery, retries, rate limits, replay, SDK                             |
-| WG-017, WG-018               | Done        | ElevenLabs signatures, events and audio                                                                                     |
-| WG-019                       | In Progress | Resend verified live. ElevenLabs route verified; still needs one real test call, with webhook retries enabled in ElevenLabs |
-| WG-037                       | In Progress | All 16 scenarios have evidence; needs a sustained load run on the target host                                               |
-| WG-038                       | In Progress | Local deployment proven; needs the production host, Upstash and backups                                                     |
-| WG-040                       | In Progress | Sandbox pilot works; needs the first real app and a cutover window                                                          |
-| WG-042                       | In Progress | Voice lifecycle, Flows, Reception and GitHub done; Stripe and SFTP are optional                                             |
-| WG-043                       | Backlog     | Post-MVP scaling                                                                                                            |
+| Issue                        | Status      | Notes                                                                                                                                                          |
+| ---------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| WG-013 to 016, WG-020 to 030 | Done        | Ingress, Resend, sending, queue, routing, recovery, delivery, retries, rate limits, replay, SDK                                                                |
+| WG-017, WG-018               | Done        | ElevenLabs signatures, events and audio                                                                                                                        |
+| WG-019                       | In Progress | Resend verified live; retry rules and alerts documented. ElevenLabs route verified; still needs one real test call, with webhook retries enabled in ElevenLabs |
+| WG-037                       | In Progress | All 16 scenarios have evidence; needs a sustained load run on the target host                                                                                  |
+| WG-038                       | In Progress | Local deployment proven; idle Redis cost measured (about 2.2M commands/month). Needs the production host, Upstash and backups                                  |
+| WG-040                       | In Progress | Sandbox pilot works; needs the first real app and a cutover window                                                                                             |
+| WG-042                       | Done        | Voice lifecycle, Flows, Reception and GitHub adapters; Stripe and SFTP are optional extras                                                                     |
+| WG-043                       | Backlog     | Post-MVP scaling                                                                                                                                               |
 
 ## Decisions for Angel
 

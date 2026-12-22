@@ -94,3 +94,25 @@ GitHub webhooks go through the same gateway path as the other providers. Use one
   - Two different owners for one event are quarantined as `binding_conflict`.
   - Events with none of those ids, such as `ping`, need an explicit grant and are never broadcast.
 - **Size:** payloads are capped at 25 MB, matching GitHub's own limit.
+
+## Upstream retries and alerts (WG-019)
+
+The gateway answers 200 only after the event and its work are committed. It answers 503 when storage is unavailable, so a provider retry is always safe: the event identity deduplicates it.
+
+**Resend** retries a failed delivery after 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 10 hours. Repeated failures can disable the endpoint.
+
+**ElevenLabs:**
+
+- **Retries are off by default.** Enable them on the workspace webhook. The webhook can't be edited after creation, so if the option is only offered at creation, recreate it.
+- **What it retries:** server and network failures, 408 and 429. Most other 4xx responses are terminal.
+- **Limits:** its docs describe increasing delays and at most 100 pending retries per webhook. Audio over 50 MiB is attempted once, and queued audio retries share a 400 MiB aggregate limit.
+- **Check after setup:** confirm the actual retry setting and history in the ElevenLabs dashboard.
+
+**GitHub** does not retry automatically. Redeliver from the webhook's "Recent deliveries" page.
+
+**Alerts** (all visible in the dashboard, `bun run gw:dashboard`):
+
+- **Source silent:** a source's "last event" is older than its normal traffic gap. The provider may have disabled the endpoint.
+- **Quarantine rising:** a source's quarantined count climbs. Ownership bindings are missing, or a provider schema changed.
+- **Upstream failing:** check each provider's own delivery log weekly during the pilot. Resend: **Webhooks → endpoint → Deliveries**. ElevenLabs: the webhook's delivery history. A string of failures there means the gateway was unreachable.
+- **Gateway alerts:** the gateway's own `stalled_work` and `circuit_opened` log alerts cover the downstream side.
