@@ -1,6 +1,7 @@
 // Isolated HTTPS sink. Only synthetic deliveries from the disposable stack should reach this service.
 import { createHash, createHmac, timingSafeEqual } from "node:crypto"
 const emailKey = Buffer.from(process.env.RECEIVER_KEY!.slice(6), "base64")
+const secondKey = Buffer.from(process.env.SECOND_KEY!.slice(6), "base64")
 const audioKey = Buffer.from(process.env.AUDIO_KEY!.slice(6), "base64")
 const seen = new Set<string>()
 let firstAudio: { id: string; digest: string } | undefined
@@ -10,8 +11,8 @@ Bun.serve({
 	tls: { key: Bun.file("/receiver.key"), cert: Bun.file("/receiver.pem") },
 	async fetch(req) {
 		const path = new URL(req.url).pathname
-		if (req.method !== "POST" || (path !== "/audio" && path !== "/email")) return new Response(null, { status: 404 })
-		const key = path === "/audio" ? audioKey : emailKey
+		if (req.method !== "POST" || (path !== "/audio" && path !== "/email" && path !== "/second")) return new Response(null, { status: 404 })
+		const key = path === "/audio" ? audioKey : path === "/second" ? secondKey : emailKey
 		const id = req.headers.get("webhook-id")
 		const ts = req.headers.get("webhook-timestamp")
 		const signature = req.headers.get("webhook-signature") ?? ""

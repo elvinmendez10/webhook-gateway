@@ -41,6 +41,7 @@ services:
     command: ["/receiver.ts"]
     environment:
       RECEIVER_KEY: ${RECEIVER_KEY:?}
+      SECOND_KEY: ${SECOND_KEY:?}
       AUDIO_KEY: ${AUDIO_KEY:?}
     volumes:
       - "../apps/fixtures/scripts/rehearsal-receiver.ts:/receiver.ts:ro"
