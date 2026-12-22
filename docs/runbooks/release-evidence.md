@@ -46,10 +46,29 @@ The first rehearsal exposed a database wait longer than the client timeout and a
 
 The downstream retry check makes the TLS receiver record the first audio delivery once and return HTTP 503. The receiver verifies the signature again and compares the retry body digest for the same webhook ID. The rehearsal requires one receipt, a matching retry and two database attempts in order, first retryable (503) and then delivered (204). This exercises consumer deduplication within the running fixture. Production consumers need durable idempotency across restarts.
 
+## Redis TLS disconnect
+
+`apps/worker/test/integration/redis-tls.test.ts` runs the worker against Redis over `rediss://` with certificate verification, as with Upstash, through a TLS proxy the test controls. Upstash refuses `CLIENT KILL`, so the disconnect is injected at the network layer.
+
+**The scenario:**
+
+1. The proxy drops every TLS connection abruptly and refuses reconnects for 3 seconds.
+2. Ten events are accepted during the outage, and none of them is dispatched while Redis is unreachable.
+3. A second short drop follows right after recovery.
+
+**The result:**
+
+- All 30 events were delivered with exactly one HTTP request each, and no open work remained.
+- The worker fiber kept running.
+- The proxy recorded new TLS connections after the outage.
+- Bun's Redis client queued commands while offline and reconnected without a worker restart.
+
+A certificate is generated per run and never committed. The test process trusts it through `NODE_EXTRA_CA_CERTS`.
+
 ## Remaining external checks
 
 - **AIR-1859** requires actual provider sandbox deliveries and external tunnel isolation checks.
-- **AIR-1871** needs comparison against the full Linear scenario table. This report covers checks run in the checkout.
+- **AIR-1871**: all 16 Linear scenarios now have evidence, including the Redis TLS disconnect above. A sustained-load run on the target host (memory, storage growth, pool usage and Redis request count) is still outstanding.
 - **AIR-1872** has a local fresh deployment rehearsal. Validate external TLS services, production credentials, backups and monitoring in the target environment.
 - **AIR-1874** has a local rollback rehearsal. A live pilot, provider endpoint inventory and verified count reduction are outstanding.
 - **AIR-1875 and AIR-1876** include selected optional work on voice lifecycle events, overload isolation and failure recovery. Check the full optional scope before closing the issues.
