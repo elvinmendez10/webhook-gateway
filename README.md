@@ -1,6 +1,8 @@
 # Webhook Gateway
 
-A self-hosted, provider-agnostic webhook gateway. It verifies, durably stores and fans out Resend and ElevenLabs events to authorized apps, so many apps can share one provider webhook endpoint.
+A self-hosted, provider-agnostic webhook gateway. It verifies, durably stores and fans out Resend, ElevenLabs and GitHub events to authorized apps, so many apps can share one provider webhook endpoint.
+
+**Current status and demo steps:** [`docs/DELIVERY.md`](docs/DELIVERY.md).
 
 - **Spec:** Linear project [Webhook Gateway (P-AIR-47)](https://linear.app/airobotix/project/webhook-gateway-872fa1465a93), v1.0 by Angel Lopez.
 - **Execution plan:** [`docs/plans/2026-12-21-feat-resend-webhook-gateway-plan.md`](docs/plans/2026-12-21-feat-resend-webhook-gateway-plan.md)
@@ -18,7 +20,8 @@ Hono 5.0.4 and oRPC 1.17.4 (apps/api), Drizzle ORM/Kit 1.0.0-rc.6 with Bun SQL (
 apps/
   api/                  public ingress + private management listeners (WG-006); ingress pipeline WG-013
   worker/               relay, routing, delivery (HTTP transport: WG-026), recovery, retention
-  fixtures/             development-only receivers and send scripts
+  dashboard/            read-only operations dashboard on 127.0.0.1:3002 (WG-041)
+  fixtures/             development-only receivers, send scripts, example consumer (WG-030)
 packages/
   contracts/            Effect Schema contracts: branded ids, events, hints, jobs, envelope, errors, ProviderAdapter
   core/                 ports (Effect services), ownership rules (WG-016), retry policy (WG-027), registry, test layers
@@ -30,6 +33,7 @@ packages/
   testing/              signed provider fixtures
   providers/resend/     verify (WG-014), normalize (WG-015), correlation tags, ProviderAdapter
   providers/elevenlabs/ signature verification, call events and encrypted deliveries (WG-017/018)
+  providers/github/     X-Hub-Signature-256 verification, repository/organization/installation ownership (WG-042)
 infra/compose.yaml      local PostgreSQL + Redis (WG-002)
 ```
 
@@ -51,6 +55,7 @@ bun run local:up            # Postgres + Redis via OrbStack, then migrations (se
 bun run check               # format check, lint, typecheck, unit tests
 bun run test:integration    # PostgreSQL schema tests + Redis queue contract suite (needs local:up)
 bun run dev                 # API listeners + fixture receiver
+bun run gw:dashboard        # operations dashboard at http://127.0.0.1:3002 (needs the API running)
 ```
 
 ## Release and migration

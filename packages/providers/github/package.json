@@ -1,0 +1,22 @@
+{
+	"name": "@webhook-gateway/provider-github",
+	"private": true,
+	"description": "GitHub adapter: X-Hub-Signature-256 verification and repository/organization/installation ownership (WG-042)",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"test": "bun test test",
+		"typecheck": "tsc --noEmit -p ."
+	},
+	"dependencies": {
+		"@webhook-gateway/contracts": "workspace:*",
+		"@webhook-gateway/core": "workspace:*",
+		"effect": "catalog:"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"typescript": "catalog:"
+	}
+}

@@ -66,3 +66,31 @@ ORDER BY e.received_at DESC;
 Check each provider's delivery history after an outage. Retry policies differ and repeated failures can disable endpoints. Restore the underlying dependency, re-enable the sandbox endpoint if needed and reconcile missing events. Never assume all missed events will be retried automatically.
 
 Disable or remove only the temporary sandbox registrations before stopping the tunnel. Then stop the sandbox API and remove temporary signing secrets. Keep production migration and rollback separate from these checks.
+
+## GitHub (WG-042)
+
+GitHub webhooks go through the same gateway path as the other providers. Use one source per GitHub organization, App or repository group and per environment.
+
+1. Create the source: `bun run gw:bootstrap --org <name> --env <env> --app <slug> --provider github --account <github-org> --secret-ref github/<env>/webhook`.
+2. In GitHub, open **Settings → Webhooks → Add webhook** (repository or organization) or the App's webhook settings.
+   - **Payload URL:** `$BASE/hooks/github/<src_…>`
+   - **Content type:** `application/json`
+   - **Secret:** a random value, stored as `SECRET_GITHUB_<ENV>_WEBHOOK`.
+   - **Events:** only the ones you need.
+3. Bind ownership with `gw:subscribe`, using exactly one of these flags:
+   - `--github-repository <repository.id>`
+   - `--github-organization <organization.id>`
+   - `--github-installation <installation.id>`
+
+   Use the numeric ids from the payload; names can change. Event types look like `com.github.<event>[.<action>]`, for example `com.github.pull_request.opened`.
+
+**Behaviour:**
+
+- **Verification:** `X-Hub-Signature-256` is checked in constant time over the raw body. The legacy SHA-1 header is ignored.
+- **Replays:** GitHub sends no timestamp. A replayed capture or a redelivery with the same `X-GitHub-Delivery` GUID is a duplicate and is never routed twice.
+- **Retries:** GitHub does not retry failed deliveries automatically; redelivery is manual. Its docs don't say whether a redelivery keeps the GUID, so consumers should also deduplicate on a business key.
+- **Ownership:**
+  - Events carry repository, organization and installation hints, and an app can be bound at any one of those levels.
+  - Two different owners for one event are quarantined as `binding_conflict`.
+  - Events with none of those ids, such as `ping`, need an explicit grant and are never broadcast.
+- **Size:** payloads are capped at 25 MB, matching GitHub's own limit.

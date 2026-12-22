@@ -12,6 +12,7 @@ import { loadConfig } from "@webhook-gateway/config"
 import { makeProviderRegistry, makeTokenIssuer, SecretStore } from "@webhook-gateway/core"
 import { checkSchemaReady, makeDashboardQueries } from "@webhook-gateway/db"
 import { makeElevenLabsAdapter } from "@webhook-gateway/provider-elevenlabs"
+import { makeGitHubAdapter } from "@webhook-gateway/provider-github"
 import { makeResendAdapter } from "@webhook-gateway/provider-resend"
 import { envSecretStoreLayer, fileSecretStoreLayer, SECRET_REFS } from "@webhook-gateway/security"
 import { makeManagementApp } from "./management-app.ts"
@@ -78,6 +79,7 @@ const probes = {
 const adapters = [
 	makeResendAdapter({ maxBodyBytes: config.limits.resendMaxBodyBytes }),
 	makeElevenLabsAdapter({ maxBodyBytes: config.limits.elevenlabsMaxBodyBytes }),
+	makeGitHubAdapter(),
 ]
 const registry = makeProviderRegistry(adapters)
 const correlationKey = Buffer.from((await resolveSecret(SECRET_REFS.correlationKey).catch(() => []))[0] ?? "", "base64")
