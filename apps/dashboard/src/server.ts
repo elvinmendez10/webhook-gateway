@@ -28,7 +28,10 @@ const server = Bun.serve({
 		"/rpc/*": (request) => forward(request, { management, token }),
 		"/*": index,
 	},
-	development: process.env.NODE_ENV !== "production",
+	// Bun's hot-reload dev bundler evaluates TanStack Router's circular modules out of order (the page throws
+	// "reading 'replaceRouteChunk'"), so the dashboard always serves the production bundle unless
+	// DASHBOARD_DEV=1 explicitly asks for hot reload.
+	development: process.env.DASHBOARD_DEV === "1",
 })
 
 console.log(JSON.stringify({ level: "info", msg: "dashboard listening", url: `http://127.0.0.1:${server.port}` }))

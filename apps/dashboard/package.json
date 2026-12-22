@@ -5,7 +5,7 @@
 	"type": "module",
 	"scripts": {
 		"typecheck": "tsc --noEmit -p .",
-		"dev": "bun --hot src/server.ts",
+		"dev": "DASHBOARD_DEV=1 bun --hot src/server.ts",
 		"start": "bun src/server.ts",
 		"test": "bun test test"
 	},
