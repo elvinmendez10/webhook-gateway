@@ -59,3 +59,16 @@ The disposable release check stops the API before the worker starts, dumps Postg
 For a target-host drill, use an isolated network with provider ingress and outbound delivery disabled. Stop all writers, including workers and cleanup jobs, or use a coordinated snapshot. Record the database backup, payload snapshot, image version and encryption key identifiers together. Keep key material separately in the secret store. Restore roles and grants as well as the database and files. Compare pending work and delivery counts with the snapshot before starting workers. Verify decryption with a synthetic recording and route test receipts only to a controlled receiver. Record restore duration and the last recovered event time. Reconcile events after the snapshot and downstream receipts before enabling live delivery.
 
 The disposable check reuses the PostgreSQL cluster, roles and test keys. It does not verify off-host backup retrieval, secret recovery or production recovery times.
+
+## Idle Redis cost (WG-038)
+
+Upstash bills every command, including commands executed inside Lua scripts (WG-020).
+
+**Measured on 2026-12-22:** one worker plus the API, local Redis 7.4, 60 seconds with no traffic.
+
+- About **50 commands per minute**, roughly **2.2 million per month**.
+- Breakdown: `PING` 12 (API readiness probes), `EVALSHA` 17, `HGETALL` 6, `ZRANGEBYSCORE` 8, `LRANGE` 8 (queue polling at the 15-second interval).
+
+**Each additional worker replica** adds its polling share. Traffic adds about one queue offer and one take per routed event and per delivery attempt.
+
+**To estimate the monthly bill:** multiply the measured count by the chosen plan's per-command rate, and compare it with any fixed-plan allowance. Measure again on the target host by comparing `INFO commandstats` before and after an idle minute. The WG-020 estimate of about $14.50 per month per worker per queue assumed a 1-second poll, before the 15-second interval was chosen.
