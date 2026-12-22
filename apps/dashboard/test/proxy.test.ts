@@ -50,3 +50,27 @@ describe("dashboard proxy", () => {
 		expect((await forward(call("/rpc/dashboard/sources"), options(down))).status).toBe(502)
 	})
 })
+
+describe("dashboard proxy: Connect project mutation", () => {
+	const same = { origin: "http://127.0.0.1:3002", "x-gateway-dashboard": "1", "content-type": "application/json" }
+	test("is forwarded only as a same-origin POST with the dashboard header", async () => {
+		const { calls, fake } = recorder()
+		expect((await forward(call("/rpc/projects/connect", { headers: same }), options(fake))).status).toBe(200)
+		expect(calls).toHaveLength(1)
+		expect(calls[0]).toMatchObject({ url: "http://127.0.0.1:3001/rpc/projects/connect", authorization: "Bearer mgmt-token" })
+	})
+
+	test("is refused without the header, without an origin, cross-origin, or as GET", async () => {
+		const { calls, fake } = recorder()
+		const { "x-gateway-dashboard": _h, ...noHeader } = same
+		const { origin: _o, ...noOrigin } = same
+		for (const init of [
+			{ headers: noHeader },
+			{ headers: noOrigin },
+			{ headers: { ...same, origin: "https://evil.example" } },
+			{ method: "GET", body: null, headers: same },
+		])
+			expect((await forward(call("/rpc/projects/connect", init as RequestInit), options(fake))).status).toBe(403)
+		expect(calls).toHaveLength(0)
+	})
+})
