@@ -8,3 +8,6 @@ coverage/
 .DS_Store
 *.log
 .local/
+
+# Throwaway TLS certificate generated for the Redis TLS disconnect test
+apps/worker/test/.tls/

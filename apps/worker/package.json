@@ -9,7 +9,7 @@
 	"scripts": {
 		"typecheck": "tsc --noEmit -p .",
 		"test": "bun test test/unit",
-		"test:integration": "bun test test/integration --timeout 90000",
+		"test:integration": "bun test/integration/tls-ca.ts && NODE_EXTRA_CA_CERTS=test/.tls/cert.pem bun test test/integration --timeout 90000",
 		"dev": "bun --watch src/main.ts",
 		"start": "bun src/main.ts"
 	},
