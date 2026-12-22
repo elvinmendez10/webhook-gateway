@@ -31,17 +31,15 @@ Use a temporary [Cloudflare Quick Tunnel](https://developers.cloudflare.com/clou
 cloudflared tunnel --url http://127.0.0.1:3099
 ```
 
-Set `BASE` to the printed HTTPS origin without a trailing slash in a terminal with both IDs exported. The following checks should all return 404. Stop the tunnel immediately if any return a successful response. Inspect the tunnel configuration separately to confirm there are no additional TCP forwards.
+Set `BASE` to the printed HTTPS origin without a trailing slash in a terminal with both IDs exported. Run the isolation check before registering either endpoint. It expects 404 for GET requests to health and webhook paths and POST requests to management, send intents and swapped provider IDs. It rejects redirects. Stop the tunnel on failure and inspect the forwarding configuration. Confirm separately that there are no additional TCP forwards.
 
 ```sh
-for path in /health/ready /rpc/system/status /v1/send-intents "/hooks/resend/$ELEVEN_ID"; do
-  curl -sS -o /dev/null -w '%{http_code}\n' -X POST "$BASE$path"
-done
+bun run gw:sandbox:check "$BASE" "$RESEND_ID" "$ELEVEN_ID"
 ```
 
 1. In [Resend Webhooks](https://resend.com/docs/dashboard/webhooks/introduction), register `$BASE/hooks/resend/$RESEND_ID` for email delivery events. Put its endpoint signing secret in the ignored root `.env` as `SECRET_RESEND_DEV_WEBHOOK`.
 2. In the isolated ElevenLabs workspace, configure [post-call webhooks](https://elevenlabs.io/docs/eleven-agents/workflows/post-call-webhooks) with HMAC authentication at `$BASE/hooks/elevenlabs/$ELEVEN_ID`. Set `SECRET_ELEVENLABS_DEV_WEBHOOK` to the signing secret. Use a test agent and enable transcription. Enable audio only for an approved synthetic recording.
-3. Restart the sandbox command with the same IDs to reload secrets. Keep the tunnel running. Unsigned POSTs with body `{}` to each registered URL should now return 401. Never supply provider API keys as webhook secrets.
+3. Restart the sandbox command with the same IDs to reload secrets. Keep the tunnel running. Run `bun run gw:sandbox:check "$BASE" "$RESEND_ID" "$ELEVEN_ID" --registered` to repeat isolation checks and require HTTP 401 for unsigned POSTs to both registered URLs. A tunnel returning 404 for every request fails this step. Never supply provider API keys as webhook secrets.
 4. Send a test email to a controlled inbox and complete a test agent conversation. Check each provider's delivery history for HTTP 200 and the gateway log for an event committed with status `accepted`. Match each request ID and internal event ID to the corresponding provider. Confirm separate audio and transcription records if both were enabled.
 5. Replay an identical delivery where supported. Expect `duplicate` and one event row. Record UTC time, provider, type, outcome and event ID in the rollout checklist. Omit signatures, transcripts, recordings and recipient details.
 

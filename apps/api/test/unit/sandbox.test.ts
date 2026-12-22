@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { checkSandbox } from "../../scripts/check-sandbox.ts"
 import { Hono } from "hono"
 import { sandboxOrigin } from "../../src/sandbox.ts"
 import { startListener } from "../../src/server.ts"
@@ -39,4 +40,29 @@ test("loopback tunnel accepts only two exact webhook POST routes", async () => {
 	} finally {
 		await server.stop(true)
 	}
+})
+
+const base = "https://example.test"
+test("tunnel check verifies both unsigned routes after registration", async () => {
+	const secured = new Hono<ApiEnv>().post("*", () => new Response(null, { status: 401 }))
+	const sandbox = sandboxOrigin(secured, "development", ids)
+	await checkSandbox([base, ...ids, "--registered"], async (url, init) => sandbox.request(url, init))
+	await expect(checkSandbox([base, ...ids, "--registered"], async () => new Response(null, { status: 404 }))).rejects.toThrow(
+		"expected 401",
+	)
+})
+test("tunnel check detects GET-only health exposure and rejects redirects", async () => {
+	for (const status of [200, 302]) {
+		await expect(
+			checkSandbox([base, ...ids], async (url, init) => {
+				expect(init.redirect).toBe("manual")
+				return new Response(null, { status: init.method === "GET" && url.endsWith("/health/ready") ? status : 404 })
+			}),
+		).rejects.toThrow("GET /health/ready")
+	}
+})
+test("tunnel check rejects unsafe origins and duplicate IDs before sending", async () => {
+	for (const origin of ["http://example.test", base + "/path", "https://user@example.test"])
+		await expect(checkSandbox([origin, ...ids])).rejects.toThrow("bare HTTPS")
+	await expect(checkSandbox([base, ids[0], ids[0]])).rejects.toThrow("Expected HTTPS")
 })

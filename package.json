@@ -36,6 +36,7 @@
 		"gw:cutover": "bun packages/db/scripts/cutover.ts",
 		"release:check": "bun apps/api/scripts/rehearsal.ts",
 		"gw:sandbox": "bun run apps/api/src/main.ts --sandbox-hooks",
+		"gw:sandbox:check": "bun apps/api/scripts/check-sandbox.ts",
 		"gw:bootstrap": "bun run packages/db/scripts/bootstrap.ts",
 		"gw:app-key": "bun run packages/db/scripts/app-key.ts"
 	},
