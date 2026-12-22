@@ -10,6 +10,7 @@ import { loadConfig } from "@webhook-gateway/config"
 import { makeProviderRegistry, makeTokenIssuer, SecretStore } from "@webhook-gateway/core"
 import { cleanupOrphanPayloads, importPayloadKeys, makePayloadStore } from "@webhook-gateway/db"
 import { makeElevenLabsAdapter } from "@webhook-gateway/provider-elevenlabs"
+import { makeGitHubAdapter } from "@webhook-gateway/provider-github"
 import { makeResendAdapter } from "@webhook-gateway/provider-resend"
 import { queueLayer } from "@webhook-gateway/queue"
 import { envSecretStoreLayer, fileSecretStoreLayer, SECRET_REFS } from "@webhook-gateway/security"
@@ -64,6 +65,7 @@ const deps = {
 	registry: makeProviderRegistry([
 		makeResendAdapter({ maxBodyBytes: config.limits.resendMaxBodyBytes }),
 		makeElevenLabsAdapter({ maxBodyBytes: config.limits.elevenlabsMaxBodyBytes }),
+		makeGitHubAdapter(),
 	]),
 	issuer,
 	signingSecrets: resolve,

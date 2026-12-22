@@ -24,6 +24,9 @@ const { values } = parseArgs({
 		"flow-run": { type: "string" },
 		"flow-generation": { type: "string" },
 		"reception-workspace": { type: "string" },
+		"github-repository": { type: "string" },
+		"github-organization": { type: "string" },
+		"github-installation": { type: "string" },
 	},
 })
 const { source, app, env, org, actor, url, agent, voice } = values
@@ -33,6 +36,9 @@ const bindings = Object.entries({
 	flows_template_run: values["flow-run"],
 	flows_generation: values["flow-generation"],
 	reception_workspace: values["reception-workspace"],
+	github_repository: values["github-repository"],
+	github_organization: values["github-organization"],
+	github_installation: values["github-installation"],
 }).filter((entry): entry is [string, string] => entry[1] !== undefined)
 const binding = bindings[0]
 const host = values["approved-host"]
@@ -53,7 +59,7 @@ if (
 	!URL.canParse(url)
 ) {
 	console.error(
-		"Required: --org NAME --env ENV --app SLUG --source PUBLIC_ID --approved-host HOST --url HTTPS_URL --secret-ref REF --types TYPE[,TYPE] --actor OPERATOR [--agent ID | --voice ID | --flow-run ID | --flow-generation ID | --reception-workspace ID]",
+		"Required: --org NAME --env ENV --app SLUG --source PUBLIC_ID --approved-host HOST --url HTTPS_URL --secret-ref REF --types TYPE[,TYPE] --actor OPERATOR [--agent ID | --voice ID | --flow-run ID | --flow-generation ID | --reception-workspace ID | --github-repository ID | --github-organization ID | --github-installation ID]",
 	)
 	process.exit(1)
 }
@@ -97,8 +103,10 @@ try {
 			eventTypes.some((type) => !type.startsWith("com." + src.provider + ".") || !/^[a-z0-9._-]+$/.test(type))
 		)
 			throw Error("invalid source or types")
-		if (binding && (src.provider !== "elevenlabs" || bindings.length !== 1 || !/^[a-zA-Z0-9_-]{1,200}$/.test(binding[1])))
-			throw Error("invalid ownership")
+		// Each binding kind belongs to one provider; GitHub ids are the numeric ids from the webhook payload.
+		const bindingProvider = binding?.[0].startsWith("github_") ? "github" : "elevenlabs"
+		const validId = binding && (bindingProvider === "github" ? /^[1-9][0-9]{0,19}$/ : /^[a-zA-Z0-9_-]{1,200}$/).test(binding[1])
+		if (binding && (src.provider !== bindingProvider || bindings.length !== 1 || !validId)) throw Error("invalid ownership")
 		const [organization] = await tx
 			.select()
 			.from(t.organizations)
