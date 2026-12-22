@@ -28,7 +28,7 @@
 			}
 		},
 		{
-			"files": ["apps/*/src/main.ts", "packages/*/scripts/**"],
+			"files": ["apps/*/src/main.ts", "apps/dashboard/src/server.ts", "packages/*/scripts/**"],
 			"rules": {
 				"no-console": "off"
 			}
