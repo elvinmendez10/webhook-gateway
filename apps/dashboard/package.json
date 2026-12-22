@@ -1,0 +1,27 @@
+{
+	"name": "@webhook-gateway/dashboard",
+	"private": true,
+	"description": "Read-only operations dashboard (WG-041): projects, sources, events, deliveries and audit",
+	"type": "module",
+	"scripts": {
+		"typecheck": "tsc --noEmit -p .",
+		"dev": "bun --hot src/server.ts",
+		"start": "bun src/server.ts",
+		"test": "bun test test"
+	},
+	"dependencies": {
+		"@orpc/client": "1.17.4",
+		"@orpc/tanstack-query": "1.17.4",
+		"@tanstack/react-query": "5.108.9",
+		"@tanstack/react-router": "1.171.0",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@orpc/server": "1.17.4",
+		"@types/bun": "catalog:",
+		"@types/react": "19.3.4",
+		"@types/react-dom": "19.3.0",
+		"typescript": "catalog:"
+	}
+}

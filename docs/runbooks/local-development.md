@@ -139,3 +139,32 @@ REDIS_URL='rediss://default:<password>@<db>.upstash.io:6379' bun run --cwd packa
 Findings and cost measurements: [docs/spikes/wg-020-persisted-queue-findings.md](../spikes/wg-020-persisted-queue-findings.md).
 
 See [provider onboarding](provider-onboarding.md) for the development-only tunnel listener and live acceptance checks.
+
+## Operations dashboard (WG-041)
+
+A read-only web view of the connected projects. With the API running (its management listener on `127.0.0.1:3001`):
+
+```sh
+bun run gw:dashboard        # http://127.0.0.1:3002 (reads SECRET_MANAGEMENT_API_TOKEN from .env)
+```
+
+**Pages:**
+
+| Page       | What it shows                                                              |
+| ---------- | -------------------------------------------------------------------------- |
+| Overview   | Totals and the last 24 hours of activity                                   |
+| Projects   | Each app with its subscriptions, destination health and ownership bindings |
+| Sources    | One row per provider endpoint                                              |
+| Events     | Filterable by routing state or provider                                    |
+| Deliveries | With each attempt's timeline                                               |
+| Audit      | The audit log                                                              |
+
+Every page refreshes every 10 seconds.
+
+**Security:**
+
+- **Network:** the dashboard binds to loopback only. Reach it through SSH or a private network, never a public tunnel.
+- **Token:** the server adds the management token itself, so the browser never sees it.
+- **Allowed calls:** only the read-only `dashboard.*` and `system.status` procedures are forwarded. Cross-origin calls are refused.
+- **Data:** responses carry metadata only (ids, states, counts, times and error codes), never payloads, delivery bodies or secrets.
+- **Settings:** `DASHBOARD_PORT` (default 3002) and `MANAGEMENT_URL` (default `http://127.0.0.1:3001`).
