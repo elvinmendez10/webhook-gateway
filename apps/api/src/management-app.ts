@@ -9,6 +9,7 @@ import { timingSafeEqual } from "node:crypto"
 import { Hono } from "hono"
 import { accessLog, type LogSink } from "./logging.ts"
 import { requestIdMiddleware } from "./request-id.ts"
+import type { DashboardQueries } from "@webhook-gateway/db"
 import { router } from "./rpc.ts"
 import type { ApiEnv, HealthProbes } from "./types.ts"
 
@@ -18,6 +19,8 @@ export interface ManagementAppDeps {
 	/** Resolves the currently valid management tokens (rotation: several). Never logged. */
 	readonly tokens: () => Promise<ReadonlyArray<string>>
 	readonly probes: Pick<HealthProbes, "database" | "redis">
+	/** Read-only dashboard queries (WG-041); omitted in tests that only exercise authentication. */
+	readonly dashboard?: DashboardQueries
 	readonly log?: LogSink
 }
 
@@ -76,7 +79,12 @@ export const makeManagementApp = (deps: ManagementAppDeps) => {
 	app.all("/rpc/*", async (c) => {
 		const { matched, response } = await rpc.handle(c.req.raw, {
 			prefix: "/rpc",
-			context: { environment: deps.environment, providers: deps.providers, requestId: c.get("requestId") },
+			context: {
+				environment: deps.environment,
+				providers: deps.providers,
+				requestId: c.get("requestId"),
+				...(deps.dashboard ? { dashboard: deps.dashboard } : {}),
+			},
 		})
 		return matched ? response : json(404, { error: "not_found" })
 	})

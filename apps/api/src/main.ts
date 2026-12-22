@@ -10,7 +10,7 @@ import { access, mkdir } from "node:fs/promises"
 import { Cause, Effect, ManagedRuntime, Redacted } from "effect"
 import { loadConfig } from "@webhook-gateway/config"
 import { makeProviderRegistry, makeTokenIssuer, SecretStore } from "@webhook-gateway/core"
-import { checkSchemaReady } from "@webhook-gateway/db"
+import { checkSchemaReady, makeDashboardQueries } from "@webhook-gateway/db"
 import { makeElevenLabsAdapter } from "@webhook-gateway/provider-elevenlabs"
 import { makeGitHubAdapter } from "@webhook-gateway/provider-github"
 import { makeResendAdapter } from "@webhook-gateway/provider-resend"
@@ -130,6 +130,7 @@ const servers = startListeners({
 			providers: registry.providers,
 			tokens: () => resolveSecret(MANAGEMENT_TOKEN_REF),
 			probes,
+			dashboard: makeDashboardQueries(drizzle({ client: sql })),
 		}),
 		hostname: config.managementListener.host,
 		port: config.managementListener.port,
