@@ -287,7 +287,15 @@ try {
 	assert.equal(await query("select count(*) from deliveries where state='delivered'"), String(expected))
 	assert.equal(await query("select count(*) from deliveries d join applications a on a.id=d.app_id where a.slug='observer'"), "0")
 	assert.equal(await query("select count(*) from deliveries where body_ref is not null and body is null"), "1")
-	assert.equal((await compose("logs", "--no-log-prefix", "receiver")).split("\n").filter((l) => l.includes('"received"')).length, expected)
+	const receipts = (await compose("logs", "--no-log-prefix", "receiver")).split("\n")
+	assert.equal(receipts.filter((line) => line.includes('"received"')).length, expected)
+	const audioId = await query("select id from deliveries where body_ref is not null")
+	assert.equal(receipts.filter((line) => line.includes(JSON.stringify({ matchedRetry: audioId }))).length, 1)
+	assert.equal(
+		await query(`select string_agg(a.http_status::text || ':' || a.outcome, ',' order by a.attempt_number)
+			from delivery_attempts a join deliveries d on d.id = a.delivery_id where d.body_ref is not null`),
+		"503:retryable,204:delivered",
+	)
 	await until("worker health", async () => (await compose("ps", "--format", "{{.Health}}", "worker")) === "healthy")
 	console.log({ drainMs, delivered: expected, observer: 0, remainingWork: 0 })
 	// Rehearse a single subscription rollback without disabling either upstream source.

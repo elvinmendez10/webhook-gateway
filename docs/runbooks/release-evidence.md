@@ -18,6 +18,8 @@ bun run release:check
 
 A local burst of 1,600 signed Resend POSTs with 16 clients and 100 sequential requests per client reached 3,481 requests per second. Client-observed latency was 4.17 ms at p50, 8.04 ms at p95 and 11.43 ms at p99. The measurement includes request signing, loopback HTTP and durable acceptance. The worker was stopped to isolate ingestion. All 1,604 unique events, including the outage and audio cases, survived the API restart. The worker drained them in 9.941 seconds with 1,604 distinct signed receipts, no remaining work and zero deliveries to the unauthorized wildcard subscriber.
 
+The recorded drain time predates the paired restore and downstream retry checks. The current rehearsal deliberately adds a retry delay. Compare ingestion throughput separately from the time spent waiting for retries.
+
 These are short local measurements. The destination was deliberately configured for 12 concurrent requests and 10,000 starts per second to avoid the normal five-per-second limit. The test uses a single email resource and synthetic recording. Internet latency, a managed database, Upstash cost, long-term retention and sustained traffic were outside this run. Measure again on the intended host before committing to throughput targets.
 
 ## Failure checks
@@ -37,6 +39,12 @@ These are short local measurements. The destination was deliberately configured 
 | Additional database and worker integration cases                                            | Disk-write failure, stale leases, Redis loss, crash recovery, retry exhaustion, replay, grant revocation, competing workers, circuit breaking and a lost consumer acknowledgement are covered by the automated suites.             |
 
 The first rehearsal exposed a database wait longer than the client timeout and a missing worker runtime dependency. The image now includes Drizzle for the worker. Database connection setup has a three-second timeout and the ingress effect has a five-second deadline. An interrupted response can still be followed by a database commit. Retry with the same provider identity.
+
+## Additional recovery checks
+
+[PR #14](https://github.com/elvinmendez10/webhook-gateway/pull/14) passed the container rehearsal with a fresh PostgreSQL restore and a separate copy of the encrypted payload volume. The backlog and deduplication state survived, and the worker delivered the restored recording. The rehearsal reused the cluster roles and encryption keys.
+
+The downstream retry check makes the TLS receiver record the first audio delivery once and return HTTP 503. The receiver verifies the signature again and compares the retry body digest for the same webhook ID. The rehearsal requires one receipt, a matching retry and two database attempts in order, first retryable (503) and then delivered (204). This exercises consumer deduplication within the running fixture. Production consumers need durable idempotency across restarts.
 
 ## Remaining external checks
 
