@@ -46,3 +46,19 @@ services:
       - "../apps/fixtures/scripts/rehearsal-receiver.ts:/receiver.ts:ro"
       - "${REHEARSAL_DIR:?}/receiver.pem:/receiver.pem:ro"
       - "${REHEARSAL_DIR:?}/receiver.key:/receiver.key:ro"
+  restore:
+    image: ${GATEWAY_IMAGE:?}
+    profiles: ["restore"]
+    volumes:
+      - "payloads:/snapshot:ro"
+      - "restored:/var/lib/gateway/payloads"
+    command:
+      - "-e"
+      - |
+        const fs = require("node:fs")
+        const target = process.env.PAYLOAD_DIRECTORY
+        if (fs.readdirSync(target).length) throw Error("Restore target must be empty")
+        for (const name of fs.readdirSync("/snapshot"))
+          fs.cpSync("/snapshot/" + name, target + "/" + name, { recursive: true, errorOnExist: true, force: false })
+volumes:
+  restored: {}
