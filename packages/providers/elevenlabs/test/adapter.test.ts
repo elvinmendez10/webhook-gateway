@@ -95,3 +95,65 @@ for (const type of ["voice_removal_notice", "voice_removal_notice_withdrawn", "v
 		expect((await Effect.runPromise(adapter.normalize(invalid, source)))._tag).toBe("Quarantined")
 	})
 }
+
+test("SDK tolerance and Unicode transcript decoding agree with the adapter", async () => {
+	const client = new ElevenLabsClient({ apiKey: "unused" })
+	const transcript = JSON.stringify({
+		type: "post_call_transcription",
+		event_timestamp: now,
+		data: { agent_id: "a", conversation_id: "c", transcript: [{ role: "user", message: "¿Cómo estás? 你好 🌎" }] },
+	})
+	const signed = sign(transcript, now - 1790)
+	expect(await client.webhooks.constructEvent(transcript, signed, "old")).toEqual(JSON.parse(transcript))
+	await expect(client.webhooks.constructEvent(transcript, sign(transcript, now - 1801), "old")).rejects.toMatchObject({ statusCode: 400 })
+	const verified = await verify(transcript, signed)
+	expect(await Effect.runPromise(adapter.normalize(verified, source))).toMatchObject({
+		_tag: "Normalized",
+		event: { occurredAt: new Date(now * 1000).toISOString(), data: JSON.parse(transcript).data },
+	})
+	expect(String(verified.externalKey)).toBe("post_call_transcription:c")
+	expect(String((await verify(raw)).externalKey)).toBe("post_call_audio:c")
+})
+
+for (const [type, data, kind, owner] of [
+	[
+		"flows_generation",
+		{ id: "gen", status: "completed", content_url: "https://example.test/asset", content_mime_type: "video/mp4" },
+		"flows_generation",
+		"gen",
+	],
+	[
+		"flows_generation",
+		{ id: "failed", status: "failed", failure_reason: "timeout", error_message: "timeout" },
+		"flows_generation",
+		"failed",
+	],
+	[
+		"flows_template_run",
+		{ id: "run", template_id: "shared", version_id: "version", status: "completed", outputs: { video: { status: "completed" } } },
+		"flows_template_run",
+		"run",
+	],
+	["reception.call.completed", { workspace_id: "tenant", conversation_id: "call" }, "reception_workspace", "tenant"],
+	["reception.message.created", { workspace_id: "tenant", message_id: "message", conversation_id: null }, "reception_workspace", "tenant"],
+	[
+		"reception.quote_request.created",
+		{ workspace_id: "tenant", quote_request_id: "quote", conversation_id: null },
+		"reception_workspace",
+		"tenant",
+	],
+] as const) {
+	test(type + " requires an exact resource grant and has a stable retry key for " + owner, async () => {
+		const fixture = (patch: Record<string, unknown>) =>
+			JSON.stringify({ type, event_id: "evt:123", event_timestamp: now, data: { ...data, ...patch } })
+		const event = await verify(fixture({}))
+		expect(await Effect.runPromise(adapter.normalize(event, source))).toMatchObject({
+			_tag: "Normalized",
+			event: { eventType: "com.elevenlabs." + type, hints: [{ kind: "provider_resource", resourceKind: kind, externalId: owner }] },
+		})
+		expect((await verify(fixture({}))).externalKey).toBe(event.externalKey)
+		if (kind === "reception_workspace") expect((await verify(fixture({ workspace_id: "other" }))).externalKey).not.toBe(event.externalKey)
+		const bad = await verify(fixture(kind === "reception_workspace" ? { workspace_id: null } : { status: "pending" }))
+		expect((await Effect.runPromise(adapter.normalize(bad, source)))._tag).toBe("Quarantined")
+	})
+}

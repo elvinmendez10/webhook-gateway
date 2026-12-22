@@ -22,6 +22,7 @@ const env = {
 	REHEARSAL_PASSWORD: password,
 	REHEARSAL_DIR: dir,
 	RECEIVER_KEY: testSecret(),
+	SECOND_KEY: testSecret(),
 	AUDIO_KEY: testSecret(),
 }
 const command = async (cmd: string[]) => {
@@ -84,6 +85,7 @@ try {
 		...roleEnv("gateway_worker"),
 		...shared,
 		"SECRET_SUBSCRIPTIONS_DEVELOPMENT_PILOT_EMAIL_MAIN=" + env.RECEIVER_KEY,
+		"SECRET_SUBSCRIPTIONS_DEVELOPMENT_SECOND_EMAIL_MAIN=" + env.SECOND_KEY,
 		"SECRET_SUBSCRIPTIONS_DEVELOPMENT_PILOT_AUDIO=" + env.AUDIO_KEY,
 	])
 	await command([
@@ -163,7 +165,7 @@ try {
 				"--env",
 				"development",
 				"--url",
-				"https://receiver:4443/" + name,
+				"https://receiver:4443/" + (app === "second" ? "second" : name),
 				"--approved-host",
 				"receiver",
 				"--secret-ref",
@@ -183,17 +185,17 @@ try {
 	assert.equal(await query("select count(*) from sources"), "2")
 	const path = "/hooks/resend/" + ids.resend
 	const body = emailEvent("email.delivered")
-	const send = async (id: string, payload = body) => {
+	const send = async (id: string, payload = body, signedBody = payload) => {
 		const res = await fetch(base + path, {
 			method: "POST",
-			headers: signResend({ body, id, secret, timestamp: new Date() }),
+			headers: signResend({ body: signedBody, id, secret, timestamp: new Date() }),
 			body: payload,
 			signal: AbortSignal.timeout(10000),
 		})
 		return [res.status, ((await res.json()) as { status?: string }).status] as const
 	}
 	assert.equal((await fetch(base + "/rpc/system/status", { method: "POST" })).status, 404)
-	assert.equal((await send("msg_bad", body + " "))[0], 401)
+	assert.equal((await send("msg_bad", body + " ", body))[0], 401)
 	await compose("stop", "queue")
 	const degraded = await health()
 	assert.equal(degraded.status, 200)
@@ -228,7 +230,9 @@ try {
 		assert.equal(response.status, 200)
 		return ((await response.json()) as { status: string }).status
 	}
+	const audioStart = performance.now()
 	assert.equal(await postAudio(), "accepted")
+	console.log({ audioAckMs: Math.round(performance.now() - audioStart) })
 	assert.equal(await postAudio(), "duplicate")
 	const timings: number[] = []
 	const start = performance.now()
@@ -299,6 +303,21 @@ try {
 	await until("worker health", async () => (await compose("ps", "--format", "{{.Health}}", "worker")) === "healthy")
 	console.log({ drainMs, delivered: expected, observer: 0, remainingWork: 0 })
 	// Rehearse a single subscription rollback without disabling either upstream source.
+	await subscribe("resend", "second")
+	assert.equal(await query("select count(*) from sources"), "2")
+	const secondBody = emailEvent("email.delivered", ids.secondEmail)
+	const secondCanary = async (id: string) => {
+		assert.deepEqual(await send(id, secondBody), [200, "accepted"])
+		assert.deepEqual(await send(id, secondBody), [200, "duplicate"])
+		await until(
+			"second app delivery",
+			async () =>
+				(await query(
+					`select a.slug || ':' || d.state from deliveries d join events e on e.id=d.event_id join applications a on a.id=d.app_id where e.external_key='${id}'`,
+				)) === "second:delivered",
+		)
+	}
+	await secondCanary("msg_second_active")
 	const pilot = subscription.subscriptionId
 	const change = async (action: string, source = ids.resend, subscriptionId = pilot) =>
 		JSON.parse(
@@ -326,6 +345,7 @@ try {
 	await assert.rejects(() => change("pause", ids.elevenlabs))
 	assert.equal((await change("pause")).changed, true)
 	assert.equal((await change("pause")).changed, false)
+	await secondCanary("msg_second_during_pause")
 	assert.deepEqual(await send("msg_paused"), [200, "accepted"])
 	await until("paused pilot", async () => (await query("select routing_state from events where external_key='msg_paused'")) === "ignored")
 	assert.equal(await query("select count(*) from deliveries d join events e on e.id=d.event_id where e.external_key='msg_paused'"), "0")
@@ -340,7 +360,7 @@ try {
 			(await query("select d.state from deliveries d join events e on e.id=d.event_id where e.external_key='msg_resumed'")) === "delivered",
 	)
 	assert.equal(await query("select count(*) from audit_log where action in ('subscription.pause','subscription.resume')"), "2")
-	assert.equal(await query("select count(*) from deliveries where state='delivered'"), String(expected + 1))
+	assert.equal(await query("select count(*) from deliveries where state='delivered'"), String(expected + 3))
 	const audioChange = (action: string) => change(action, ids.elevenlabs, audioSubscription.subscriptionId)
 	assert.equal((await audioChange("pause")).changed, true)
 	assert.equal(await postAudio("conv_paused"), "accepted")
@@ -358,8 +378,58 @@ try {
 			)) === "delivered",
 	)
 	assert.equal(await query("select count(*) from audit_log where action in ('subscription.pause','subscription.resume')"), "4")
-	assert.equal(await query("select count(*) from deliveries"), String(expected + 2))
+	assert.equal(await query("select count(*) from deliveries"), String(expected + 4))
+	assert.equal(await query("select count(*) from deliveries d join applications a on a.id=d.app_id where a.slug='second'"), "2")
+	assert.equal(await query("select count(*) from deliveries d join applications a on a.id=d.app_id where a.slug='observer'"), "0")
+	console.log("PASS  One Resend source served two separately signed destinations. Pausing the pilot left the second app active.")
 	console.log({ providersRehearsed: 2, scopeMismatchRejected: true, pausedFanout: 0, resumedFanout: 2, auditedChanges: 4 })
+	// Pace a second workload with the worker online. Keep the initial ingestion-only burst separate.
+	const redisCommands = async () => {
+		const info = await compose("exec", "-T", "queue", "redis-cli", "info", "stats")
+		const count = Number(info.match(/total_commands_processed:(\d+)/)?.[1])
+		assert.ok(Number.isFinite(count))
+		return count
+	}
+	const dbSize = async () => Number(await query("select pg_database_size(current_database())"))
+	const beforeSize = await dbSize()
+	const beforeCommands = await redisCommands()
+	const count = 180
+	const large = JSON.stringify({ ...JSON.parse(body), padding: "x".repeat(32768) })
+	const started = performance.now()
+	const pool = query("select count(*) from pg_stat_activity where usename in ('gateway_api','gateway_worker')")
+	const latency = await Promise.all(
+		Array.from({ length: count }, async (_, i) => {
+			await Bun.sleep((i * 1000) / 30)
+			const sent = performance.now()
+			assert.deepEqual(await send("msg_paced_" + i, i % 10 === 0 ? secondBody : i % 3 === 0 ? large : body), [200, "accepted"])
+			return performance.now() - sent
+		}),
+	)
+	const secondsPaced = (performance.now() - started) / 1000
+	const filter = "from deliveries d join events e on e.id=d.event_id where e.external_key ~ '^msg_paced_[0-9]+$'"
+	await until("paced workload", async () => Number(await query("select count(*) " + filter + " and d.state='delivered'")) === count)
+	assert.equal(Number(await query("select count(*) " + filter)), count)
+	assert.equal(Number(await query("select count(*) " + filter + " and d.app_id=(select id from applications where slug='second')")), 18)
+	assert.equal(Number(await query("select count(*) " + filter + " and d.app_id=(select id from applications where slug='pilot')")), 162)
+	const dispatch = Number(
+		await query(`select percentile_cont(0.95) within group (order by extract(epoch from (a.started_at-e.received_at))*1000)
+		from delivery_attempts a join deliveries d on d.id=a.delivery_id join events e on e.id=d.event_id where a.attempt_number=1 and e.external_key ~ '^msg_paced_[0-9]+$'`),
+	)
+	const ack = latency.toSorted((a, b) => a - b)[Math.ceil(count * 0.95) - 1]!
+	const memory = async (service: string) =>
+		Number((await compose("exec", "-T", service, "cat", "/proc/1/status")).match(/VmHWM:\s+(\d+)/)?.[1])
+	console.log({
+		pacedRequests: count,
+		pacedRps: count / secondsPaced,
+		ackP95Ms: ack,
+		dispatchP95Ms: dispatch,
+		redisCommands: (await redisCommands()) - beforeCommands,
+		dbGrowthBytes: (await dbSize()) - beforeSize,
+		dbConnections: Number(await pool),
+		apiPeakKiB: await memory("api"),
+		workerPeakKiB: await memory("worker"),
+	})
+	assert.ok(ack < 250 && dispatch < 5000, "Paced workload missed latency targets")
 } catch (error) {
 	for (const service of ["api", "worker", "receiver"]) {
 		const log = await compose("logs", "--tail", "5", service).catch(() => "")
@@ -369,6 +439,7 @@ try {
 				.replaceAll(secret, "[redacted]")
 				.replaceAll(eleven, "[redacted]")
 				.replaceAll(env.RECEIVER_KEY, "[redacted]")
+				.replaceAll(env.SECOND_KEY, "[redacted]")
 				.replaceAll(env.AUDIO_KEY, "[redacted]"),
 		)
 	}

@@ -20,6 +20,7 @@ const actor = "rehearsal"
 const environment = "development"
 const orgId = await run(ensureOrganization(db, "Rehearsal"))
 const appId = await run(ensureApplication(db, { orgId, environment, slug: "pilot" }))
+const second = await run(ensureApplication(db, { orgId, environment, slug: "second" }))
 const observer = await run(ensureApplication(db, { orgId, environment, slug: "observer" }))
 const targets = []
 for (const owner of [appId, observer]) {
@@ -33,7 +34,9 @@ for (const provider of ["resend", "elevenlabs"]) {
 	const source = await run(createSource(db, { providerAccountId: accountId, secretRef: provider, actor }))
 	ids[provider] = source.publicId
 	const email = provider === "resend"
-	if (email)
+	if (email) {
+		ids.secondEmail = crypto.randomUUID()
+		await run(grantResource(db, { accountId, appId: second, resourceKind: "email", externalId: ids.secondEmail, actor }))
 		await run(
 			grantResource(db, {
 				accountId,
@@ -43,6 +46,7 @@ for (const provider of ["resend", "elevenlabs"]) {
 				actor,
 			}),
 		)
+	}
 	for (const { owner, destinationId } of targets) {
 		if (owner === appId) continue
 		await run(

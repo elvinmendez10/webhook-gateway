@@ -21,9 +21,20 @@ const { values } = parseArgs({
 		types: { type: "string" },
 		agent: { type: "string" },
 		voice: { type: "string" },
+		"flow-run": { type: "string" },
+		"flow-generation": { type: "string" },
+		"reception-workspace": { type: "string" },
 	},
 })
 const { source, app, env, org, actor, url, agent, voice } = values
+const bindings = Object.entries({
+	agent,
+	voice,
+	flows_template_run: values["flow-run"],
+	flows_generation: values["flow-generation"],
+	reception_workspace: values["reception-workspace"],
+}).filter((entry): entry is [string, string] => entry[1] !== undefined)
+const binding = bindings[0]
 const host = values["approved-host"]
 const secretRef = values["secret-ref"]
 const eventTypes = values.types?.split(",")
@@ -42,7 +53,7 @@ if (
 	!URL.canParse(url)
 ) {
 	console.error(
-		"Required: --org NAME --env ENV --app SLUG --source PUBLIC_ID --approved-host HOST --url HTTPS_URL --secret-ref REF --types TYPE[,TYPE] --actor OPERATOR [--agent ID | --voice ID]",
+		"Required: --org NAME --env ENV --app SLUG --source PUBLIC_ID --approved-host HOST --url HTTPS_URL --secret-ref REF --types TYPE[,TYPE] --actor OPERATOR [--agent ID | --voice ID | --flow-run ID | --flow-generation ID | --reception-workspace ID]",
 	)
 	process.exit(1)
 }
@@ -86,7 +97,7 @@ try {
 			eventTypes.some((type) => !type.startsWith("com." + src.provider + ".") || !/^[a-z0-9._-]+$/.test(type))
 		)
 			throw Error("invalid source or types")
-		if ((agent || voice) && (src.provider !== "elevenlabs" || !!(agent && voice) || !/^[a-zA-Z0-9_-]{1,200}$/.test(agent || voice || "")))
+		if (binding && (src.provider !== "elevenlabs" || bindings.length !== 1 || !/^[a-zA-Z0-9_-]{1,200}$/.test(binding[1])))
 			throw Error("invalid ownership")
 		const [organization] = await tx
 			.select()
@@ -108,13 +119,13 @@ try {
 			.innerJoin(t.subscriptionVersions, eq(t.subscriptionVersions.id, t.subscriptions.activeVersionId))
 			.where(and(eq(t.subscriptions.appId, appId), eq(t.subscriptions.sourceId, src.id), eq(t.subscriptionVersions.url, target.href)))
 		if (duplicate) throw Error("duplicate target")
-		if (agent || voice) {
+		if (binding) {
 			const grant = await Effect.runPromise(
 				grantResource(tx, {
 					accountId: src.providerAccountId,
 					appId,
-					resourceKind: agent ? "agent" : "voice",
-					externalId: (agent || voice)!,
+					resourceKind: binding[0],
+					externalId: binding[1],
 					actor,
 				}),
 			)

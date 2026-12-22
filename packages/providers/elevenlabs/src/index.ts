@@ -19,7 +19,7 @@ const id = (v: unknown): v is string => typeof v === "string" && /^[a-zA-Z0-9_-]
 const unixTime = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 253402300799
 const parse = (body: Uint8Array): unknown => {
 	try {
-		return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body))
+		return JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(body))
 	} catch {
 		return undefined
 	}
@@ -27,9 +27,66 @@ const parse = (body: Uint8Array): unknown => {
 
 function validate(value: unknown) {
 	if (value === undefined) return { reason: "invalid_json", paths: [] } as const
-	if (!record(value) || !id(value.type) || !unixTime(value.event_timestamp) || !record(value.data))
+	if (
+		!record(value) ||
+		typeof value.type !== "string" ||
+		!/^[a-zA-Z0-9_.-]{1,100}$/.test(value.type) ||
+		!unixTime(value.event_timestamp) ||
+		!record(value.data)
+	)
 		return { reason: "invalid_envelope", paths: ["type", "event_timestamp", "data"] } as const
 	const { type, data, event_timestamp: time } = value
+	if (type === "flows_generation" || type === "flows_template_run") {
+		const run = type === "flows_template_run"
+		const terminal = data.status === "completed" || data.status === "failed"
+		const validResult = run
+			? id(data.template_id) && id(data.version_id) && record(data.outputs) && Object.values(data.outputs).every(record)
+			: data.status === "completed"
+				? typeof data.content_url === "string" &&
+					data.content_url.startsWith("https://") &&
+					URL.canParse(data.content_url) &&
+					typeof data.content_mime_type === "string"
+				: typeof data.failure_reason === "string" && typeof data.error_message === "string"
+		if (!id(data.id) || !terminal || !validResult) return { reason: "invalid_schema", paths: ["data.id", "data.status", "data"] } as const
+		// A template may be shared. Only the exact run or generation confers access.
+		return {
+			type,
+			data,
+			time,
+			family: "flows",
+			subject: type + "/" + data.id,
+			identity: type + ":" + data.id,
+			hints: [{ kind: "provider_resource", resourceKind: type, externalId: data.id }],
+		} as const
+	}
+	if (type === "reception.call.completed" || type === "reception.message.created" || type === "reception.quote_request.created") {
+		const eventId = value.event_id
+		const resource =
+			type === "reception.call.completed"
+				? data.conversation_id
+				: type === "reception.message.created"
+					? data.message_id
+					: data.quote_request_id
+		if (!id(data.workspace_id) || !id(resource) || typeof eventId !== "string" || !/^[A-Za-z0-9_:-]{1,200}$/.test(eventId))
+			return { reason: "invalid_schema", paths: ["event_id", "data.workspace_id", "data"] } as const
+		// Resellers can receive events for many customer workspaces on the same source.
+		const workspace = data.workspace_id
+		const identity =
+			type +
+			":" +
+			createHash("sha256")
+				.update(JSON.stringify([workspace, eventId]))
+				.digest("hex")
+		return {
+			type,
+			data,
+			time,
+			family: "reception",
+			subject: type + "/" + resource,
+			identity,
+			hints: [{ kind: "provider_resource", resourceKind: "reception_workspace", externalId: workspace }],
+		} as const
+	}
 	if (type === "voice_removal_notice" || type === "voice_removal_notice_withdrawn" || type === "voice_removed") {
 		const voice = data.voice_id
 		if (!id(voice)) return { reason: "invalid_schema", paths: ["data.voice_id"] } as const
@@ -99,9 +156,9 @@ export const makeElevenLabsAdapter = ({ maxBodyBytes = 64 * 1024 * 1024 } = {}):
 		protectDeliveryBody: true,
 		verify: (request, source) =>
 			Effect.gen(function* () {
-				const signedAt = yield* verifyElevenLabsWebhook(request, source.secretRef)
+				const { signedAt, value } = yield* verifyElevenLabsWebhook(request, source.secretRef)
 				const body = request.body
-				const parsed = validate(parse(body))
+				const parsed = validate(value)
 				cache.set(body, parsed)
 				// Invalid signed input must never reserve a valid conversation's identity.
 				const externalKey = (

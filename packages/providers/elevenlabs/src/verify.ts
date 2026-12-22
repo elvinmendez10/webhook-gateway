@@ -1,8 +1,11 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
+import { ElevenLabsClient, ElevenLabsError } from "@elevenlabs/elevenlabs-js"
 import { Effect, Redacted } from "effect"
 import { InvalidSignature, SecretUnavailable, type RawRequest } from "@webhook-gateway/contracts"
 import { SecretStore } from "@webhook-gateway/core"
 
+// The SDK only needs the webhook secret. Never resolve a call-management credential here.
+const webhooks = new ElevenLabsClient({ apiKey: "verification-only" }).webhooks
 export const verifyElevenLabsWebhook = (request: RawRequest, secretRef: string) =>
 	Effect.gen(function* () {
 		const header = request.headers.get("elevenlabs-signature")
@@ -24,7 +27,30 @@ export const verifyElevenLabsWebhook = (request: RawRequest, secretRef: string) 
 				.update(timestamp + ".")
 				.update(request.body)
 				.digest()
-			if (timingSafeEqual(expected, supplied)) return signedAt
+			if (!timingSafeEqual(expected, supplied)) continue
+			// Only authenticate the original bytes. Do not silently replace malformed UTF-8 or strip a BOM.
+			let raw: string
+			try {
+				raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(request.body)
+			} catch {
+				return { signedAt, value: undefined }
+			}
+			const value: unknown = yield* Effect.tryPromise({
+				try: async () => {
+					try {
+						return await webhooks.constructEvent(raw, parts.join(","), key)
+					} catch (error) {
+						// The pinned SDK parses JSON after authentication. Preserve signed malformed input for quarantine.
+						if (error instanceof SyntaxError) return undefined
+						throw error
+					}
+				},
+				catch: (error) =>
+					error instanceof ElevenLabsError && error.statusCode === 400
+						? new InvalidSignature({ reason: "no_matching_signature" })
+						: new SecretUnavailable({ secretRef }),
+			})
+			return { signedAt, value }
 		}
 		return yield* new InvalidSignature({ reason: "no_matching_signature" })
 	})

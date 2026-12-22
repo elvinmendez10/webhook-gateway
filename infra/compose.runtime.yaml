@@ -9,6 +9,8 @@ x-runtime: &runtime
     PAYLOAD_DIRECTORY: /var/lib/gateway/payloads
   user: "1000:1000"
   read_only: true
+  mem_limit: ${GATEWAY_MEMORY_LIMIT:-1536m}
+  pids_limit: 256
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=32m"]

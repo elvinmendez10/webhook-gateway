@@ -216,3 +216,23 @@ test("audio pressure across sources leaves email capacity and releases slots aft
 	expect((await pending).status).toBe(200)
 	expect((await post("elevenlabs", "src_TestSourcePublic02")).status).toBe(200)
 })
+
+test("ElevenLabs accepts exactly 64 MiB and rejects the next byte before ingress", async () => {
+	const limit = 64 * 1024 * 1024
+	const sizes: number[] = []
+	const app = makePublicApp({
+		registry: makeProviderRegistry([makeElevenLabsAdapter()]),
+		probes: probes(),
+		log: () => {},
+		ingress: async ({ body }) => {
+			sizes.push(body.byteLength)
+			return new Response(null, { status: 200 })
+		},
+	})
+	const path = "/hooks/elevenlabs/src_TestSourcePublic01"
+	const request = (size: number) =>
+		app.request(path, { method: "POST", body: new Uint8Array(size), headers: { "content-length": String(size) } })
+	expect((await request(limit)).status).toBe(200)
+	expect((await request(limit + 1)).status).toBe(413)
+	expect(sizes).toEqual([limit])
+})
