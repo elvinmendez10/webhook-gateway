@@ -2,6 +2,27 @@
 
 The operator commands below run from a trusted checkout with a dedicated operator database login and the intended environment. They do not call provider APIs. Keep operator credentials outside the API and worker containers. Record the approved organization, environment, app, destination, provider account, source and rollback owner before changing traffic.
 
+## Capture the Resend inventory
+
+Use a trusted operator shell with `RESEND_API_KEY` supplied by the secret store. The command only calls [List Webhooks](https://resend.com/docs/api-reference/webhooks/list-webhooks). It omits URL paths, query strings and signing secrets. Treat the remaining hostnames, registration IDs and event selections as internal information.
+
+Before switching any registration, capture a fresh baseline. Use a separate directory per account and migration. Keep the original file unchanged.
+
+```sh
+umask 077
+mkdir -p .local
+RUN=$(mktemp -d .local/resend.XXXXXXXX) &&
+  bun run gw:inventory > "$RUN/before.json"
+```
+
+Confirm the account in the dashboard and preserve this directory securely through rollback. After the pilot switch and after each retirement, supply the Resend registration ID for the gateway (different from the gateway source ID). Use a fresh output filename each time.
+
+```sh
+bun run gw:inventory "$GATEWAY_REGISTRATION_ID" "$RUN/before.json" > "$RUN/pilot.json"
+```
+
+Exit 1 means the inventory could not be verified. Exit 2 writes the report but flags missing event selections. Stop retirement in either case. Review unknown events separately. Compare the host and endpoint hash with the intended registration. The comparison assumes one account and a single gateway covering every enabled event. A reduction in enabled registrations can include disabled endpoints. Only the net registration count measures removal. Confirm quota and account identity in the dashboard. Event selection alone does not establish ownership or prove delivery.
+
 ## Prepare the pilot
 
 1. Inventory every upstream registration, its enabled events, signing-secret reference, destination and owner. Reconcile the active count with each provider dashboard. Retain the original URL, secret and event selection securely. Verify the [sandbox procedure](provider-onboarding.md), [deployment](self-hosting.md), backup recovery and local failure checks before moving any live traffic.
