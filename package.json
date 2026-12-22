@@ -34,6 +34,7 @@
 		"local:stop": "bun run infra:stop",
 		"gw:subscribe": "bun packages/db/scripts/subscribe.ts",
 		"gw:cutover": "bun packages/db/scripts/cutover.ts",
+		"gw:inventory": "bun packages/providers/resend/scripts/inventory.ts",
 		"release:check": "bun apps/api/scripts/rehearsal.ts",
 		"gw:sandbox": "bun run apps/api/src/main.ts --sandbox-hooks",
 		"gw:sandbox:check": "bun apps/api/scripts/check-sandbox.ts",
