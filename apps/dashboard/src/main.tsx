@@ -3,6 +3,7 @@ import { createRootRoute, createRoute, createRouter, Link, Outlet, RouterProvide
 import { Fragment, StrictMode, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { orpc, REFRESH_MS } from "./api.ts"
+import { ConnectProject } from "./connect.tsx"
 
 // ---- small helpers ---------------------------------------------------------------------------------------
 
@@ -613,6 +614,7 @@ const Shell = () => {
 							["/events", "Events"],
 							["/deliveries", "Deliveries"],
 							["/audit", "Audit"],
+							["/connect", "+ Connect project"],
 						] as const
 					).map(([to, label]) => (
 						<Link key={to} to={to} activeOptions={{ exact: to === "/" }} activeProps={{ className: "active" }}>
@@ -653,6 +655,7 @@ const routeTree = rootRoute.addChildren([
 		}),
 	}),
 	createRoute({ getParentRoute: () => rootRoute, path: "/audit", component: Audit }),
+	createRoute({ getParentRoute: () => rootRoute, path: "/connect", component: ConnectProject }),
 ])
 const router = createRouter({ routeTree })
 declare module "@tanstack/react-router" {

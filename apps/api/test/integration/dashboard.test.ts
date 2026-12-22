@@ -19,6 +19,7 @@ import {
 	ensureOrganization,
 	ensureProviderAccount,
 	importPayloadKeys,
+	connectProject,
 	makeDashboardQueries,
 	makePayloadStore,
 	runMigrations,
@@ -36,6 +37,7 @@ let fresh: Awaited<ReturnType<typeof createFreshDatabase>>
 let sql: SQL
 let payloadDir: string
 let app: ReturnType<typeof makeManagementApp>
+let sourcePublicId: string
 
 beforeAll(async () => {
 	fresh = await createFreshDatabase()
@@ -54,6 +56,7 @@ beforeAll(async () => {
 		ensureProviderAccount(db, { orgId, environment: "production", provider: "resend", externalAccountRef: "team" }),
 	)
 	const source = await run(createSource(db, { providerAccountId: accountId, secretRef: "resend/prod/webhook", actor: "t" }))
+	sourcePublicId = source.publicId
 	const destination = await run(createDestination(db, { appId, approvedHost: "hooks.agt.example", actor: "t" }))
 	await run(
 		createSubscription(db, {
@@ -85,6 +88,10 @@ beforeAll(async () => {
 		tokens: async () => [TOKEN],
 		probes: { database: async () => "up", redis: async () => "up" },
 		dashboard: makeDashboardQueries(db),
+		operations: {
+			connect: (input) => connectProject(db, input),
+			secretConfigured: async (ref) => ref === "subscriptions/production/billing/main",
+		},
 		log: () => {},
 	})
 })
@@ -159,5 +166,83 @@ describe("WG-041 dashboard procedures", () => {
 			expect(text).not.toContain(MARKER)
 			expect(text).not.toContain("delivered@resend.dev")
 		}
+	})
+})
+
+const connect = async (input: Record<string, unknown>, token: string | null = TOKEN) => {
+	const response = await app.request(
+		"/rpc/projects/connect",
+		{
+			method: "POST",
+			headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+			body: JSON.stringify({ json: input }),
+		},
+		local,
+	)
+	const text = await response.text()
+	return { status: response.status, json: text ? (JSON.parse(text) as { json: Record<string, unknown> }).json : undefined }
+}
+
+const billing = () => ({
+	org: "Acme",
+	app: "billing",
+	source: sourcePublicId,
+	url: "https://billing.acme.example/webhooks/gateway",
+	approvedHost: "billing.acme.example",
+	secretRef: "subscriptions/production/billing/main",
+	eventTypes: ["com.resend.email.delivered", "com.resend.email.bounced"],
+	actor: "elvin",
+})
+const reason = async (patch: Record<string, unknown>) => (await connect({ ...billing(), ...patch })).json?.reason
+
+describe("WG-041 Connect project (the gw:subscribe command as a procedure)", () => {
+	test("creates the project, destination and subscription in one audited step", async () => {
+		const result = await connect(billing())
+		expect(result.status).toBe(200)
+		expect(result.json).toMatchObject({
+			_tag: "Connected",
+			secretVariable: "SECRET_SUBSCRIPTIONS_PRODUCTION_BILLING_MAIN",
+			secretConfigured: true,
+		})
+		const projects = (await rpc("projects")).json as Array<{ slug: string; subscriptionList: Array<{ url: string; eventTypes: string[] }> }>
+		const project = projects.find((p) => p.slug === "billing")
+		expect(project?.subscriptionList).toEqual([
+			expect.objectContaining({
+				url: "https://billing.acme.example/webhooks/gateway",
+				eventTypes: ["com.resend.email.delivered", "com.resend.email.bounced"],
+			}),
+		])
+		const [audit] = await sql`select actor from audit_log where action = 'subscription.create' order by id desc limit 1`
+		expect(audit.actor).toBe("dashboard:elvin")
+	})
+
+	test("the same safety rules as the CLI reject bad requests with a reason", async () => {
+		expect(await reason({})).toBe("secret_ref_in_use")
+		expect(await reason({ secretRef: "subscriptions/production/billing/second" })).toBe("duplicate_target")
+		expect(await reason({ url: "http://billing.acme.example/hook", secretRef: "subscriptions/production/billing/x" })).toBe("invalid_url")
+		expect(await reason({ approvedHost: "evil.example", secretRef: "subscriptions/production/billing/y" })).toBe("invalid_url")
+		expect(await reason({ eventTypes: ["com.elevenlabs.post_call_audio"], secretRef: "subscriptions/production/billing/z" })).toBe(
+			"invalid_event_types",
+		)
+		expect(await reason({ secretRef: "subscriptions/staging/billing/main" })).toBe("invalid_secret_ref")
+		expect(await reason({ org: "Other", app: "x", secretRef: "subscriptions/production/x/main" })).toBe("scope_mismatch")
+	})
+
+	test("requires the management token and valid input", async () => {
+		expect((await connect(billing(), null)).status).toBe(401)
+		expect((await connect({ ...billing(), eventTypes: "all" })).status).toBe(400)
+		const status = await app.request(
+			"/rpc/projects/secretStatus",
+			{
+				method: "POST",
+				headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+				body: JSON.stringify({ json: { secretRef: "subscriptions/production/billing/main" } }),
+			},
+			local,
+		)
+		expect(((await status.json()) as { json: unknown }).json).toEqual({
+			secretRef: "subscriptions/production/billing/main",
+			configured: true,
+		})
 	})
 })

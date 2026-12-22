@@ -168,3 +168,26 @@ Every page refreshes every 10 seconds.
 - **Allowed calls:** only the read-only `dashboard.*` and `system.status` procedures are forwarded. Cross-origin calls are refused.
 - **Data:** responses carry metadata only (ids, states, counts, times and error codes), never payloads, delivery bodies or secrets.
 - **Settings:** `DASHBOARD_PORT` (default 3002) and `MANAGEMENT_URL` (default `http://127.0.0.1:3001`).
+
+### Connect a project from the dashboard
+
+**+ Connect project** (`/connect`) is the `gw:subscribe` command as a form:
+
+1. Pick the shared provider source.
+2. Name the project. A new name creates it; an existing name adds a subscription.
+3. Enter its HTTPS URL. The approved host is taken from it.
+4. Tick the events, and add an ownership binding for ElevenLabs or GitHub if needed.
+5. Confirm.
+
+**Alongside the form:**
+
+- the equivalent CLI command;
+- whether the signing secret is already configured in the gateway;
+- a button that generates a new secret in the browser. The secret is never sent to the gateway.
+
+**What it shares with the CLI:**
+
+- **Code:** it runs the same function as `gw:subscribe` (`packages/db/src/connect.ts`), with the same validation.
+- **Audit:** the action is recorded as `dashboard:<your name>`.
+- **Safety:** it is the only action the dashboard can perform. The dashboard server forwards it only as a same-origin POST carrying the dashboard header.
+- **Secrets:** the form stores only a reference. Put the value in the gateway's secret store, restart the worker, and give the same value to the project. Deliveries wait until the secret exists.

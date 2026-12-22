@@ -5,7 +5,8 @@ import type { RouterClient } from "@orpc/server"
 import { createTanstackQueryUtils } from "@orpc/tanstack-query"
 import type { Router } from "../../api/src/rpc.ts"
 
-const link = new RPCLink({ url: () => `${window.location.origin}/rpc` })
+// The dashboard header lets the proxy accept the one audited mutation (same-origin only).
+const link = new RPCLink({ url: () => `${window.location.origin}/rpc`, headers: () => ({ "x-gateway-dashboard": "1" }) })
 export const client: RouterClient<Router> = createORPCClient(link)
 export const orpc = createTanstackQueryUtils(client)
 

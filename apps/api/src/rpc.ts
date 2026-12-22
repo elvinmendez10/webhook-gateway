@@ -7,7 +7,7 @@
  */
 import { ORPCError, os } from "@orpc/server"
 import { Effect } from "effect"
-import type { DashboardQueries } from "@webhook-gateway/db"
+import type { ConnectProjectInput, ConnectResult, DashboardQueries } from "@webhook-gateway/db"
 
 export interface RpcContext {
 	readonly environment: string
@@ -15,6 +15,14 @@ export interface RpcContext {
 	readonly requestId: string
 	/** Present when the management listener has database access (always in production). */
 	readonly dashboard?: DashboardQueries
+	/** Audited mutations available to the dashboard (WG-041 "Connect project"). */
+	readonly operations?: ProjectOperations
+}
+
+export interface ProjectOperations {
+	readonly connect: (input: ConnectProjectInput) => Effect.Effect<ConnectResult, unknown>
+	/** True when the secret store holds a non-empty value for the reference. Never returns the value. */
+	readonly secretConfigured: (secretRef: string) => Promise<boolean>
 }
 
 const base = os.$context<RpcContext>()
@@ -37,6 +45,14 @@ const run = async <A>(context: RpcContext, pick: (q: DashboardQueries) => Effect
 	const result = await Effect.runPromise(Effect.result(pick(context.dashboard)))
 	if (result._tag === "Failure") throw new ORPCError("SERVICE_UNAVAILABLE", { message: "database unavailable" })
 	return result.success
+}
+
+const SECRET_REF = /^subscriptions\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+$/
+const stringField = (i: Record<string, unknown>, key: string, max = 2048) => {
+	const value = i[key]
+	if (typeof value !== "string" || value.length === 0 || value.length > max)
+		throw new ORPCError("BAD_REQUEST", { message: `invalid ${key}` })
+	return value
 }
 
 export const router = {
@@ -73,6 +89,45 @@ export const router = {
 			return run(context, (q) => q.attempts(deliveryId))
 		}),
 		audit: base.handler(({ context }) => run(context, (q) => q.audit())),
+	},
+	projects: {
+		/**
+		 * Connect a project to an existing provider source (the `gw:subscribe` CLI as an audited procedure).
+		 * The environment is always the deployment's own: a production gateway never creates staging wiring.
+		 */
+		connect: base.handler(async ({ context, input }) => {
+			if (!context.operations) throw new ORPCError("SERVICE_UNAVAILABLE", { message: "operations unavailable" })
+			const i = record(input)
+			const environment = (context.environment === "test" ? "development" : context.environment) as ConnectProjectInput["environment"]
+			const types = i.eventTypes
+			if (!Array.isArray(types) || !types.every((t): t is string => typeof t === "string"))
+				throw new ORPCError("BAD_REQUEST", { message: "invalid eventTypes" })
+			const ownership = record(i.ownership)
+			const connectInput: ConnectProjectInput = {
+				org: stringField(i, "org", 200),
+				environment,
+				app: stringField(i, "app", 63),
+				sourcePublicId: stringField(i, "source", 64),
+				url: stringField(i, "url"),
+				approvedHost: stringField(i, "approvedHost", 253),
+				secretRef: stringField(i, "secretRef", 200),
+				eventTypes: types,
+				actor: `dashboard:${stringField(i, "actor", 200)}`,
+				...(typeof ownership.kind === "string" && typeof ownership.id === "string" && ownership.id
+					? { ownership: { kind: ownership.kind, id: ownership.id } }
+					: {}),
+			}
+			const result = await Effect.runPromise(Effect.result(context.operations.connect(connectInput)))
+			if (result._tag === "Failure") throw new ORPCError("SERVICE_UNAVAILABLE", { message: "database unavailable" })
+			if (result.success._tag === "Rejected") return result.success
+			return { ...result.success, secretConfigured: await context.operations.secretConfigured(connectInput.secretRef).catch(() => false) }
+		}),
+		secretStatus: base.handler(async ({ context, input }) => {
+			if (!context.operations) throw new ORPCError("SERVICE_UNAVAILABLE", { message: "operations unavailable" })
+			const secretRef = stringField(record(input), "secretRef", 200)
+			if (!SECRET_REF.test(secretRef)) throw new ORPCError("BAD_REQUEST", { message: "invalid secretRef" })
+			return { secretRef, configured: await context.operations.secretConfigured(secretRef).catch(() => false) }
+		}),
 	},
 }
 

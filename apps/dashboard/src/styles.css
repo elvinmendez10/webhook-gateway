@@ -328,3 +328,108 @@ select {
 	fill: var(--text-2);
 	font-size: 11px;
 }
+
+/* Connect project */
+.grid-connect {
+	display: grid;
+	grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+	gap: 16px;
+	align-items: start;
+}
+@media (max-width: 900px) {
+	.grid-connect {
+		grid-template-columns: 1fr;
+	}
+}
+.form .field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0 0 18px;
+	border: none;
+	padding: 0;
+}
+.form .field > span,
+.form legend {
+	font-weight: 600;
+	padding: 0;
+	margin-bottom: 6px;
+}
+input {
+	font: inherit;
+	padding: 6px 10px;
+	border-radius: 6px;
+	border: 1px solid var(--border);
+	background: var(--surface);
+	color: var(--text);
+	min-width: 0;
+}
+.inline {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+.chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.chip {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	padding: 4px 10px;
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	cursor: pointer;
+	font-size: 13px;
+}
+.chip input {
+	margin: 0;
+}
+.chip-on {
+	border-color: var(--accent);
+	background: var(--accent-soft);
+}
+button.primary {
+	font: inherit;
+	font-weight: 600;
+	padding: 8px 16px;
+	border-radius: 8px;
+	border: none;
+	background: var(--accent);
+	color: #ffffff;
+	cursor: pointer;
+}
+button.primary:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+.secret-box {
+	margin-top: 8px;
+	padding: 10px;
+	border-radius: 8px;
+	border: 1px dashed var(--warning);
+	background: var(--page);
+}
+.success {
+	margin-top: 14px;
+	padding: 12px;
+	border-radius: 8px;
+	border: 1px solid var(--good);
+}
+.good-text {
+	color: var(--good-ink);
+}
+.cli {
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 12px;
+	white-space: pre-wrap;
+	word-break: break-all;
+	background: var(--page);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	padding: 12px;
+	margin: 0;
+}

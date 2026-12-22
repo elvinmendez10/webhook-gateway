@@ -10,7 +10,7 @@ import { Hono } from "hono"
 import { accessLog, type LogSink } from "./logging.ts"
 import { requestIdMiddleware } from "./request-id.ts"
 import type { DashboardQueries } from "@webhook-gateway/db"
-import { router } from "./rpc.ts"
+import { type ProjectOperations, router } from "./rpc.ts"
 import type { ApiEnv, HealthProbes } from "./types.ts"
 
 export interface ManagementAppDeps {
@@ -21,6 +21,7 @@ export interface ManagementAppDeps {
 	readonly probes: Pick<HealthProbes, "database" | "redis">
 	/** Read-only dashboard queries (WG-041); omitted in tests that only exercise authentication. */
 	readonly dashboard?: DashboardQueries
+	readonly operations?: ProjectOperations
 	readonly log?: LogSink
 }
 
@@ -84,6 +85,7 @@ export const makeManagementApp = (deps: ManagementAppDeps) => {
 				providers: deps.providers,
 				requestId: c.get("requestId"),
 				...(deps.dashboard ? { dashboard: deps.dashboard } : {}),
+				...(deps.operations ? { operations: deps.operations } : {}),
 			},
 		})
 		return matched ? response : json(404, { error: "not_found" })
