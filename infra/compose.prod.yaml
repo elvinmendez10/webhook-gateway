@@ -1,0 +1,89 @@
+# Single-host production layer, applied on top of compose.runtime.yaml.
+# PostgreSQL and Redis run on the same host, reachable only on the Compose network and only over TLS
+# from a private CA. Caddy terminates public HTTPS and forwards only webhook and app API paths.
+# infra/deploy/server-setup.sh creates every file under /etc/gateway; use infra/deploy/gw-compose.sh to run this.
+x-trust-ca: &trust-ca
+  NODE_EXTRA_CA_CERTS: /tls/ca.crt
+
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    restart: unless-stopped
+    env_file: ["/etc/gateway/postgres.env"]
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_min_protocol_version=TLSv1.2
+      - -c
+      - ssl_cert_file=/tls/postgres.crt
+      - -c
+      - ssl_key_file=/tls/postgres.key
+      - -c
+      - hba_file=/config/pg_hba.conf
+    volumes:
+      - "/etc/gateway/tls/postgres:/tls:ro"
+      - "/etc/gateway/postgres/pg_hba.conf:/config/pg_hba.conf:ro"
+      - "pgdata:/var/lib/postgresql/data"
+    shm_size: 256m
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    restart: unless-stopped
+    command: ["redis-server", "/config/redis.conf"]
+    volumes:
+      - "/etc/gateway/tls/redis:/tls:ro"
+      - "/etc/gateway/redis/redis.conf:/config/redis.conf:ro"
+      - "redisdata:/data"
+    healthcheck:
+      # NOAUTH proves the TLS listener answers without putting the password on a command line.
+      test: ["CMD-SHELL", "redis-cli --tls --cacert /tls/ca.crt -h redis ping 2>&1 | grep -qE 'PONG|NOAUTH'"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    environment: *trust-ca
+    volumes: ["/etc/gateway/tls/ca.crt:/tls/ca.crt:ro"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    environment: *trust-ca
+    volumes: ["/etc/gateway/tls/ca.crt:/tls/ca.crt:ro"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  worker:
+    environment: *trust-ca
+    volumes: ["/etc/gateway/tls/ca.crt:/tls/ca.crt:ro"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  caddy:
+    image: caddy:2.8.4-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      GATEWAY_DOMAIN: ${GATEWAY_DOMAIN:?set GATEWAY_DOMAIN to the public host name}
+    volumes:
+      - "./Caddyfile:/etc/caddy/Caddyfile:ro"
+      - "caddydata:/data"
+      - "caddyconfig:/config"
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  pgdata: {}
+  redisdata: {}
+  caddydata: {}
+  caddyconfig: {}

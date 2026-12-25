@@ -1,0 +1,26 @@
+# Public HTTPS for the gateway. Only provider webhooks (/hooks/*) and the authenticated app API (/v1/*)
+# are forwarded. Health, management, PostgreSQL and Redis stay private.
+{$GATEWAY_DOMAIN} {
+	@gateway path /hooks/* /v1/*
+	handle @gateway {
+		# ElevenLabs recordings can reach 64 MiB (ELEVENLABS_MAX_BODY_BYTES); the API enforces per-provider limits.
+		request_body {
+			max_size 70MB
+		}
+		reverse_proxy api:3000 {
+			transport http {
+				response_header_timeout 60s
+			}
+		}
+	}
+
+	handle {
+		respond 404
+	}
+
+	# Access logs only: Caddy never logs request bodies.
+	log {
+		output stdout
+		format json
+	}
+}

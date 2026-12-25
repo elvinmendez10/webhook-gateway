@@ -1,5 +1,7 @@
 # Deploy a single-host gateway
 
+To deploy everything on one VM, including PostgreSQL, Redis and HTTPS, follow [deploy to one Linux host](deploy-single-host.md). That page has scripts for Oracle Cloud Always Free. This page describes the general layout.
+
 Run the API and worker on one Docker host behind an HTTPS reverse proxy. Use a dedicated PostgreSQL database and a Redis service with native TLS and no eviction. A named volume stores encrypted files for this database. Never share it with another database. This layout has one failure domain. Restore the database, volume and matching encryption keys together before declaring a restored instance ready.
 
 ## Prepare credentials
