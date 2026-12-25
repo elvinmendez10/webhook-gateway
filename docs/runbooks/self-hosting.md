@@ -74,3 +74,19 @@ Upstash bills every command, including commands executed inside Lua scripts (WG-
 **Each additional worker replica** adds its polling share. Traffic adds about one queue offer and one take per routed event and per delivery attempt.
 
 **To estimate the monthly bill:** multiply the measured count by the chosen plan's per-command rate, and compare it with any fixed-plan allowance. Measure again on the target host by comparing `INFO commandstats` before and after an idle minute. The WG-020 estimate of about $14.50 per month per worker per queue assumed a 1-second poll, before the 15-second interval was chosen.
+
+### Fitting the Upstash Free plan
+
+Upstash Free includes 500,000 commands per month. The defaults above use about 2.2 million, so three settings spread out the idle polling:
+
+| Variable                   | Default | Upstash Free |
+| -------------------------- | ------- | ------------ |
+| `QUEUE_POLL_MS`            | 15000   | 120000       |
+| `QUEUE_LOCK_REFRESH_MS`    | 20000   | 60000        |
+| `QUEUE_LOCK_EXPIRATION_MS` | 60000   | 180000       |
+
+These settings don't slow normal delivery. The outbox relay runs in the same worker process, so every offer wakes the worker at once; the poll only catches work offered by another process. A longer lock expiration means work held by a crashed worker returns to the queue after about 3 minutes instead of 1. The 10-minute recovery sweep still applies.
+
+**Measured on 2026-12-25:** one idle worker against local Redis 7.4 used 39.5 commands per minute with the defaults and 8.2 with the Upstash Free values, about 356,000 per month. The API's readiness `PING` comes on top: each probe sends one command, so probe every 60 seconds or more.
+
+Traffic adds commands for each event and delivery, so the free plan suits low volumes only. Watch the Upstash usage page, and move to pay-as-you-go ($0.20 per 100,000 commands) before the limit is reached.

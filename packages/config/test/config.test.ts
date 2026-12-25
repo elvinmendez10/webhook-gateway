@@ -40,6 +40,7 @@ describe("valid configuration", () => {
 			managementListener: { port: 3001 },
 		})
 		expect(config.delivery).toEqual({ timeoutMs: 10_000, leaseMs: 60_000, maxAttempts: 6 })
+		expect(config.queue).toEqual({ pollMs: 15_000, lockRefreshMs: 20_000, lockExpirationMs: 60_000 })
 		expect(JSON.stringify(config)).not.toContain("dev-pass-123")
 		expect(Redacted.value(config.databaseUrl)).toContain("dev-pass-123")
 	})
@@ -97,6 +98,10 @@ describe("invalid configuration", () => {
 	test("ranges and relationships are enforced", async () => {
 		expect(await issuesOf({ ...dev, DELIVERY_TIMEOUT_MS: "10000", DELIVERY_LEASE_MS: "15000" })).toContain("DELIVERY_LEASE_MS")
 		expect(await issuesOf({ ...dev, MAX_DELIVERY_ATTEMPTS: "abc" })).toContain("MAX_DELIVERY_ATTEMPTS")
+		expect(await issuesOf({ ...dev, QUEUE_LOCK_REFRESH_MS: "60000", QUEUE_LOCK_EXPIRATION_MS: "90000" })).toContain(
+			"QUEUE_LOCK_EXPIRATION_MS",
+		)
+		expect(await issuesOf({ ...dev, QUEUE_POLL_MS: "500" })).toContain("QUEUE_POLL_MS")
 		expect(await issuesOf({ ...dev, NODE_ENV: "prod" })).toContain("NODE_ENV")
 		expect(await issuesOf({})).toContain("DATABASE_URL")
 	})

@@ -85,9 +85,9 @@ const fiber = Effect.runFork(
 		Effect.provide(
 			queueLayer(Redacted.value(config.redisUrl!), {
 				prefix: `${config.queuePrefix}:`,
-				pollInterval: Duration.seconds(15),
-				lockRefreshInterval: Duration.seconds(20),
-				lockExpiration: Duration.seconds(60),
+				pollInterval: Duration.millis(config.queue.pollMs),
+				lockRefreshInterval: Duration.millis(config.queue.lockRefreshMs),
+				lockExpiration: Duration.millis(config.queue.lockExpirationMs),
 			}),
 		),
 	),
