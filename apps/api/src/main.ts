@@ -128,6 +128,7 @@ const servers = startListeners({
 		app: makeManagementApp({
 			environment: config.environment,
 			providers: registry.providers,
+			publicBaseUrl: config.publicBaseUrl.href.replace(/\/+$/, ""),
 			tokens: () => resolveSecret(MANAGEMENT_TOKEN_REF),
 			probes,
 			dashboard: makeDashboardQueries(drizzle({ client: sql })),

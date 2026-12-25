@@ -16,6 +16,7 @@ import type { ApiEnv, HealthProbes } from "./types.ts"
 export interface ManagementAppDeps {
 	readonly environment: string
 	readonly providers: ReadonlyArray<string>
+	readonly publicBaseUrl?: string
 	/** Resolves the currently valid management tokens (rotation: several). Never logged. */
 	readonly tokens: () => Promise<ReadonlyArray<string>>
 	readonly probes: Pick<HealthProbes, "database" | "redis">
@@ -83,6 +84,7 @@ export const makeManagementApp = (deps: ManagementAppDeps) => {
 			context: {
 				environment: deps.environment,
 				providers: deps.providers,
+				...(deps.publicBaseUrl ? { publicBaseUrl: deps.publicBaseUrl } : {}),
 				requestId: c.get("requestId"),
 				...(deps.dashboard ? { dashboard: deps.dashboard } : {}),
 				...(deps.operations ? { operations: deps.operations } : {}),

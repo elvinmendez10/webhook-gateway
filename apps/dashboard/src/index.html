@@ -4,7 +4,13 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="referrer" content="no-referrer" />
-		<title>Gateway operations</title>
+		<title>Webhook Gateway</title>
+		<script>
+			try {
+				const theme = localStorage.getItem("wg-theme")
+				if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme
+			} catch {}
+		</script>
 		<link rel="stylesheet" href="./styles.css" />
 	</head>
 	<body>
