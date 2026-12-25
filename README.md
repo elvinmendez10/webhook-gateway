@@ -60,7 +60,7 @@ bun run gw:dashboard        # operations dashboard at http://127.0.0.1:3002 (nee
 
 ## Release and migration
 
-- [Deploy the API and worker](docs/runbooks/self-hosting.md) with separate runtime credentials.
+- [Deploy everything on one VM](docs/runbooks/deploy-single-host.md) (Oracle Cloud Always Free), or [deploy the API and worker](docs/runbooks/self-hosting.md) with separate runtime credentials.
 - [Verify signed sandbox traffic](docs/runbooks/provider-onboarding.md) before changing provider endpoints.
 - [Register an app, move a pilot and roll back](docs/runbooks/provider-cutover.md) using the existing shared sources.
 - [Review measured local results](docs/runbooks/release-evidence.md) or run `bun run release:check` with Docker Compose and OpenSSL. The rehearsal creates and removes a dedicated stack.
