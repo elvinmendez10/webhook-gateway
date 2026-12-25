@@ -85,6 +85,7 @@ beforeAll(async () => {
 	app = makeManagementApp({
 		environment: "production",
 		providers: ["resend"],
+		publicBaseUrl: "https://hooks.example.com",
 		tokens: async () => [TOKEN],
 		probes: { database: async () => "up", redis: async () => "up" },
 		dashboard: makeDashboardQueries(db),
@@ -151,6 +152,16 @@ describe("WG-041 dashboard procedures", () => {
 		expect(events).toHaveLength(1)
 		expect(events[0]).toMatchObject({ type: "com.resend.email.delivered", state: "pending" })
 		expect((await rpc("events", { state: "quarantined" })).json).toEqual([])
+	})
+
+	test("system status tells the dashboard the public ingress origin", async () => {
+		const response = await app.request(
+			"/rpc/system/status",
+			{ method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` }, body: "{}" },
+			local,
+		)
+		const { json } = (await response.json()) as { json: Record<string, unknown> }
+		expect(json).toMatchObject({ environment: "production", publicBaseUrl: "https://hooks.example.com" })
 	})
 
 	test("invalid filters are rejected before any query runs", async () => {

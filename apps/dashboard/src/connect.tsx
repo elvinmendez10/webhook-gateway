@@ -5,8 +5,10 @@
  */
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { useMemo, useState } from "react"
+import { ArrowRight, Check, ChevronDown, CircleAlert, Info, KeyRound, ListChecks, Terminal } from "lucide-react"
+import { type ReactNode, useMemo, useState } from "react"
 import { client, orpc } from "./api.ts"
+import { CopyButton, CopyIcon, EnvBadge, PageHead } from "./ui.tsx"
 
 /** Suggested event types per provider; any other type can be added by name. */
 const CATALOG: Record<string, ReadonlyArray<string>> = {
@@ -58,6 +60,16 @@ const OWNERSHIP: Record<string, ReadonlyArray<readonly [string, string]>> = {
 		["github_installation", "App installation ID (numeric)"],
 	],
 }
+const OWNERSHIP_FLAG: Record<string, string> = {
+	agent: "agent",
+	voice: "voice",
+	flows_template_run: "flow-run",
+	flows_generation: "flow-generation",
+	reception_workspace: "reception-workspace",
+	github_repository: "github-repository",
+	github_organization: "github-organization",
+	github_installation: "github-installation",
+}
 const REASONS: Record<string, string> = {
 	invalid_url: "The destination must be an HTTPS URL without credentials, query or fragment.",
 	invalid_app: "The project name must be lowercase letters, digits and dashes.",
@@ -81,26 +93,37 @@ const envVar = (ref: string) =>
 const generateSecret = () => `whsec_${btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))}`
 const hostOf = (url: string) => {
 	try {
-		return new URL(url).hostname
+		const parsed = new URL(url)
+		return parsed.protocol === "https:" ? parsed.hostname : ""
 	} catch {
 		return ""
 	}
 }
 
-const Copy = ({ text }: { text: string }) => {
-	const [done, setDone] = useState(false)
-	return (
-		<button
-			type="button"
-			className="link-button"
-			onClick={() => {
-				void navigator.clipboard?.writeText(text).then(() => setDone(true))
-			}}
-		>
-			{done ? "Copied" : "Copy"}
-		</button>
-	)
-}
+const Step = ({ n, children, labelledBy }: { n: number; children: ReactNode; labelledBy?: string }) => (
+	<div className="step" {...(labelledBy ? { role: "group", "aria-labelledby": labelledBy } : {})}>
+		<span className="step-n" aria-hidden="true">
+			{n}
+		</span>
+		{children}
+	</div>
+)
+
+/** The equivalent CLI command, with flags highlighted like the design's code panel. */
+const Command = ({ lines }: { lines: ReadonlyArray<readonly [string, string]> }) => (
+	<pre className="cmd">
+		<span className="cmd-base">bun run gw:subscribe</span> <span className="cont">\</span>
+		{lines.map(([flag, value], i) => (
+			<span key={flag}>
+				{"\n  "}
+				<span className="flag">{flag}</span>
+				{"\u00a0"}
+				{value}
+				{i < lines.length - 1 ? <span className="cont"> \</span> : null}
+			</span>
+		))}
+	</pre>
+)
 
 export const ConnectProject = () => {
 	const sources = useQuery(orpc.dashboard.sources.queryOptions())
@@ -119,11 +142,14 @@ export const ConnectProject = () => {
 	const [actor, setActor] = useState("")
 	const [generated, setGenerated] = useState<string | undefined>(undefined)
 
-	const source = sources.data?.find((s) => s.publicId === sourceId && s.environment === environment)
+	const available = (sources.data ?? []).filter((s) => s.environment === environment && s.status === "active")
+	const source = available.find((s) => s.publicId === sourceId)
 	const provider = source?.provider ?? ""
 	const host = hostOf(url)
-	const secretRef = `subscriptions/${environment}/${app || "<project>"}/${secretName}`
+	const secretPrefix = `subscriptions/${environment}/${app || "<project>"}/`
+	const secretRef = `${secretPrefix}${secretName}`
 	const fullTypes = types.map((t) => `com.${provider}.${t}`)
+	const ownershipOptions = OWNERSHIP[provider]
 	const existingApps = useMemo(
 		() => [
 			...new Set(
@@ -156,247 +182,325 @@ export const ConnectProject = () => {
 		},
 	})
 
-	const cli = [
-		"bun run gw:subscribe",
-		`--org "${source?.organization ?? "<org>"}"`,
-		`--env ${environment}`,
-		`--app ${app || "<project>"}`,
-		`--source ${sourceId || "<source>"}`,
-		`--approved-host ${host || "<host>"}`,
-		`--url ${url}`,
-		`--secret-ref ${secretRef}`,
-		`--types ${fullTypes.join(",") || "<types>"}`,
-		...(ownershipKind && ownershipId ? [`--${OWNERSHIP_FLAG[ownershipKind]} ${ownershipId}`] : []),
-		`--actor ${actor || "<you>"}`,
-	].join(" \\\n  ")
+	const commandLines: ReadonlyArray<readonly [string, string]> = [
+		["--org", `"${source?.organization ?? "<org>"}"`],
+		["--env", environment],
+		["--app", app || "<project>"],
+		["--source", sourceId || "<source>"],
+		["--approved-host", host || "<host>"],
+		["--url", url],
+		["--secret-ref", secretRef],
+		["--types", fullTypes.join(",") || "<types>"],
+		...(ownershipKind && ownershipId ? [[`--${OWNERSHIP_FLAG[ownershipKind]}`, ownershipId] as const] : []),
+		["--actor", actor || "<you>"],
+	]
+	const commandText = ["bun run gw:subscribe", ...commandLines.map(([flag, value]) => `${flag} ${value}`)].join(" \\\n  ")
 
-	const ready = Boolean(source && app && host && types.length > 0 && actor.trim())
+	const missing = [
+		!source && "a source",
+		!/^[a-z0-9][a-z0-9-]*$/.test(app) && "project name",
+		!host && "HTTPS URL",
+		types.length === 0 && "at least one event type",
+		!actor.trim() && "your name",
+	].filter(Boolean) as string[]
+	const missingText = missing.length > 1 ? `${missing.slice(0, -1).join(", ")} and ${missing.at(-1)}` : (missing[0] ?? "")
+	const ready = missing.length === 0
 	const result = connect.data
 	const toggle = (type: string) => setTypes(types.includes(type) ? types.filter((t) => t !== type) : [...types, type])
+	const addCustom = () => {
+		if (/^[a-z0-9._-]+$/.test(customType) && !types.includes(customType)) setTypes([...types, customType])
+		setCustomType("")
+	}
+	let n = 0
 
 	return (
-		<div className="grid-connect">
-			<form
-				className="card form"
-				onSubmit={(e) => {
-					e.preventDefault()
-					if (!ready) return
-					if (window.confirm(`Connect "${app}" to ${provider} source ${sourceId}?\n\nDeliveries will go to ${url}`)) connect.mutate()
-				}}
-			>
-				<h2>Connect a project</h2>
-				<p className="muted small">
-					Subscribes a project to an existing provider webhook. No new Resend or provider webhook is created. Environment:{" "}
-					<strong>{environment}</strong>.
-				</p>
+		<div className="page">
+			<PageHead
+				title="Connect a project"
+				badge={<EnvBadge environment={environment} />}
+				description="Subscribes a project to an existing provider webhook. No new Resend or provider webhook is created."
+			/>
+			<div className="connect-grid">
+				<form
+					className="panel form-card"
+					onSubmit={(e) => {
+						e.preventDefault()
+						if (!ready) return
+						if (window.confirm(`Connect "${app}" to ${provider} source ${sourceId}?\n\nDeliveries will go to ${url}`)) connect.mutate()
+					}}
+				>
+					<div className="steps">
+						<Step n={++n}>
+							<label className="field">
+								<span className="field-label">Provider source (shared webhook)</span>
+								<span className="control select">
+									<select
+										className={sourceId ? "" : "placeholder"}
+										value={sourceId}
+										onChange={(e) => {
+											setSourceId(e.target.value)
+											setTypes([])
+											setOwnershipKind("")
+											setOwnershipId("")
+										}}
+										required
+									>
+										<option value="">Choose a source…</option>
+										{available.map((s) => (
+											<option key={s.publicId} value={s.publicId}>
+												{s.provider} · {s.organization} · {s.account} ({s.publicId})
+											</option>
+										))}
+									</select>
+									<ChevronDown size={16} aria-hidden="true" />
+								</span>
+							</label>
+						</Step>
 
-				<label className="field">
-					<span>1. Provider source (the shared webhook)</span>
-					<select
-						value={sourceId}
-						onChange={(e) => {
-							setSourceId(e.target.value)
-							setTypes([])
-							setOwnershipKind("")
-							setOwnershipId("")
-						}}
-						required
-					>
-						<option value="">Choose a source…</option>
-						{(sources.data ?? [])
-							.filter((s) => s.environment === environment && s.status === "active")
-							.map((s) => (
-								<option key={s.publicId} value={s.publicId}>
-									{s.provider} · {s.organization} · {s.account} ({s.publicId})
-								</option>
-							))}
-					</select>
-				</label>
+						<Step n={++n}>
+							<label className="field">
+								<span className="field-label">Project name</span>
+								<span className="control">
+									<input
+										value={app}
+										onChange={(e) => setApp(e.target.value.toLowerCase())}
+										placeholder="billing"
+										list="existing-apps"
+										pattern="[a-z0-9][a-z0-9-]*"
+										autoComplete="off"
+										required
+									/>
+								</span>
+								<datalist id="existing-apps">
+									{existingApps.map((slug) => (
+										<option key={slug} value={slug} />
+									))}
+								</datalist>
+								<span className="hint">A new name creates the project; an existing one adds a subscription to it.</span>
+							</label>
+						</Step>
 
-				<label className="field">
-					<span>2. Project name</span>
-					<input
-						value={app}
-						onChange={(e) => setApp(e.target.value.toLowerCase())}
-						placeholder="billing"
-						list="existing-apps"
-						pattern="[a-z0-9][a-z0-9-]*"
-						required
-					/>
-					<datalist id="existing-apps">
-						{existingApps.map((slug) => (
-							<option key={slug} value={slug} />
-						))}
-					</datalist>
-					<small className="muted">A new name creates the project; an existing one adds a subscription to it.</small>
-				</label>
+						<Step n={++n}>
+							<label className="field">
+								<span className="field-label">Where the project receives events (HTTPS)</span>
+								<span className="control mono">
+									<input
+										value={url}
+										onChange={(e) => setUrl(e.target.value.trim())}
+										placeholder="https://billing.company.com/webhooks/gateway"
+										inputMode="url"
+										autoComplete="off"
+										required
+									/>
+								</span>
+								<span className="hint">
+									Approved host: {host ? <span className="mono">{host}</span> : "—"} · deliveries can only go to this host
+								</span>
+							</label>
+						</Step>
 
-				<label className="field">
-					<span>3. Where the project receives events (HTTPS)</span>
-					<input
-						value={url}
-						onChange={(e) => setUrl(e.target.value.trim())}
-						placeholder="https://billing.company.com/webhooks/gateway"
-						required
-					/>
-					<small className="muted">
-						Approved host: {host ? <span className="mono">{host}</span> : "—"} (deliveries can only go to this host)
-					</small>
-				</label>
+						<Step n={++n} labelledBy="events-label">
+							<div className="field">
+								<span id="events-label" className="field-label">
+									Events it wants
+								</span>
+								{provider ? (
+									<div className="chips">
+										{[...(CATALOG[provider] ?? []), ...types.filter((t) => !(CATALOG[provider] ?? []).includes(t))].map((type) => (
+											<label key={type} className={`chip${types.includes(type) ? " on" : ""}`}>
+												<input type="checkbox" checked={types.includes(type)} onChange={() => toggle(type)} />
+												{types.includes(type) ? <Check size={12} aria-hidden="true" /> : null}
+												{type}
+											</label>
+										))}
+										<span className="chip-add">
+											<input
+												value={customType}
+												onChange={(e) => setCustomType(e.target.value.trim())}
+												onKeyDown={(e) => {
+													if (e.key === "Enter") {
+														e.preventDefault()
+														addCustom()
+													}
+												}}
+												placeholder="other type"
+												aria-label="Other event type"
+											/>
+											<button type="button" onClick={addCustom}>
+												Add
+											</button>
+										</span>
+									</div>
+								) : (
+									<div className="placeholder-box">
+										<ListChecks size={16} aria-hidden="true" />
+										Choose a source first to see its event types
+									</div>
+								)}
+							</div>
+						</Step>
 
-				<fieldset className="field">
-					<legend>4. Events it wants</legend>
-					{provider ? (
-						<div className="chips">
-							{(CATALOG[provider] ?? []).map((type) => (
-								<label key={type} className={`chip ${types.includes(type) ? "chip-on" : ""}`}>
-									<input type="checkbox" checked={types.includes(type)} onChange={() => toggle(type)} />
-									{type}
-								</label>
-							))}
-							{types
-								.filter((t) => !(CATALOG[provider] ?? []).includes(t))
-								.map((type) => (
-									<label key={type} className="chip chip-on">
-										<input type="checkbox" checked onChange={() => toggle(type)} />
-										{type}
-									</label>
-								))}
-							<span className="inline">
-								<input value={customType} onChange={(e) => setCustomType(e.target.value.trim())} placeholder="other type" />
-								<button
-									type="button"
-									className="link-button"
-									onClick={() => {
-										if (/^[a-z0-9._-]+$/.test(customType) && !types.includes(customType)) setTypes([...types, customType])
-										setCustomType("")
-									}}
-								>
-									Add
-								</button>
-							</span>
-						</div>
-					) : (
-						<p className="muted small">Choose a source first.</p>
-					)}
-				</fieldset>
+						{ownershipOptions ? (
+							<Step n={++n} labelledBy="owns-label">
+								<div className="field">
+									<span id="owns-label" className="field-label">
+										<span>
+											What this project owns <span className="optional">(optional)</span>
+										</span>
+									</span>
+									<div className="inline">
+										<span className="control select">
+											<select
+												className={ownershipKind ? "" : "placeholder"}
+												value={ownershipKind}
+												onChange={(e) => setOwnershipKind(e.target.value)}
+												aria-label="Resource kind"
+											>
+												<option value="">No binding now</option>
+												{ownershipOptions.map(([kind, name]) => (
+													<option key={kind} value={kind}>
+														{name}
+													</option>
+												))}
+											</select>
+											<ChevronDown size={16} aria-hidden="true" />
+										</span>
+										{ownershipKind ? (
+											<span className="control mono">
+												<input
+													value={ownershipId}
+													onChange={(e) => setOwnershipId(e.target.value.trim())}
+													placeholder="ID"
+													aria-label="Resource ID"
+												/>
+											</span>
+										) : null}
+									</div>
+									<span className="hint">Events for this resource go only to this project. Without a binding they wait in quarantine.</span>
+								</div>
+							</Step>
+						) : null}
 
-				{OWNERSHIP[provider] ? (
-					<fieldset className="field">
-						<legend>5. What this project owns (optional)</legend>
-						<div className="inline">
-							<select value={ownershipKind} onChange={(e) => setOwnershipKind(e.target.value)}>
-								<option value="">No binding now</option>
-								{OWNERSHIP[provider]!.map(([kind, label]) => (
-									<option key={kind} value={kind}>
-										{label}
-									</option>
-								))}
-							</select>
-							{ownershipKind ? (
-								<input value={ownershipId} onChange={(e) => setOwnershipId(e.target.value.trim())} placeholder="ID" />
-							) : null}
-						</div>
-						<small className="muted">
-							Events for this resource go only to this project. Resend emails are linked automatically when sent through the gateway.
-						</small>
-					</fieldset>
-				) : null}
+						<Step n={++n}>
+							<div className="field">
+								<div className="field-label">
+									<label htmlFor="secret-name">Signing secret name</label>
+									<button type="button" className="link" onClick={() => setGenerated(generateSecret())}>
+										<KeyRound size={14} aria-hidden="true" /> Generate a new signing secret
+									</button>
+								</div>
+								<div className="joined">
+									<span className="joined-prefix" title={secretPrefix}>
+										{secretPrefix}
+									</span>
+									<input
+										id="secret-name"
+										value={secretName}
+										onChange={(e) => setSecretName(e.target.value.toLowerCase())}
+										pattern="[a-z0-9-]+"
+										autoComplete="off"
+										required
+									/>
+								</div>
+								<span className="hint mono">
+									Gateway variable {envVar(secretRef)}:{" "}
+									{secret.data ? (
+										secret.data.configured ? (
+											<span style={{ color: "var(--success)" }}>configured ✓</span>
+										) : (
+											<span style={{ color: "var(--warning)" }}>not configured yet</span>
+										)
+									) : (
+										"—"
+									)}
+								</span>
+								{generated ? (
+									<div className="secret-box">
+										<div className="secret-value">
+											<code>{generated}</code>
+											<CopyIcon text={generated} what="signing secret" />
+										</div>
+										<span>
+											Generated in this browser only, never sent to the gateway. Put it in the gateway as{" "}
+											<span className="mono">{envVar(secretRef)}</span>, restart the worker, and give the same value to the project.
+										</span>
+									</div>
+								) : null}
+							</div>
+						</Step>
 
-				<label className="field">
-					<span>{OWNERSHIP[provider] ? "6" : "5"}. Signing secret name</span>
-					<div className="inline">
-						<span className="mono small">
-							subscriptions/{environment}/{app || "<project>"}/
-						</span>
-						<input value={secretName} onChange={(e) => setSecretName(e.target.value.toLowerCase())} pattern="[a-z0-9-]+" required />
+						<Step n={++n}>
+							<label className="field">
+								<span className="field-label">Your name (audit log)</span>
+								<span className="control">
+									<input value={actor} onChange={(e) => setActor(e.target.value)} placeholder="elvin" autoComplete="name" required />
+								</span>
+								<span className="hint">Recorded as the actor of this change in the Audit log.</span>
+							</label>
+						</Step>
 					</div>
-					<small className="muted">
-						Gateway variable <span className="mono">{envVar(secretRef)}</span>:{" "}
-						{secret.data ? (
-							secret.data.configured ? (
-								<span className="good-text">configured ✓</span>
-							) : (
-								<span className="warn-text">not configured yet</span>
-							)
-						) : (
-							"—"
-						)}
-					</small>
-					<div>
-						<button type="button" className="link-button" onClick={() => setGenerated(generateSecret())}>
-							Generate a new signing secret
+
+					<div className="form-foot">
+						<div className="msg" aria-live="polite">
+							<Info size={16} aria-hidden="true" />
+							{ready ? `Ready to connect ${app} to ${provider}.` : `Choose ${missingText} to continue.`}
+						</div>
+						<button type="submit" className="btn btn-primary" disabled={!ready || connect.isPending}>
+							{connect.isPending ? "Connecting…" : "Connect project"}
 						</button>
 					</div>
-					{generated ? (
-						<div className="secret-box">
-							<div className="mono break">{generated}</div>
-							<Copy text={generated} />
-							<p className="small">
-								Generated in this browser only, never sent to the gateway. Put it in the gateway as{" "}
-								<span className="mono">{envVar(secretRef)}</span> (then restart the worker) and give the same value to the project.
-							</p>
+
+					{connect.isError || result ? (
+						<div className="form-result">
+							{connect.isError ? (
+								<div className="alert" role="alert">
+									<CircleAlert size={16} aria-hidden="true" />
+									<span>Could not connect: {connect.error instanceof Error ? connect.error.message : "management API unavailable"}.</span>
+								</div>
+							) : null}
+							{result?._tag === "Rejected" ? (
+								<div className="alert" role="alert">
+									<CircleAlert size={16} aria-hidden="true" />
+									<span>Not connected. {REASONS[result.reason] ?? result.reason}</span>
+								</div>
+							) : null}
+							{result?._tag === "Connected" ? (
+								<div className="alert success" role="status">
+									<Check size={16} aria-hidden="true" />
+									<div>
+										<strong>Connected.</strong> Subscription <span className="mono">{result.subscriptionId.slice(0, 8)}</span> is active.
+										<ul>
+											<li>
+												Signing secret <span className="mono">{result.secretVariable}</span>:{" "}
+												{"secretConfigured" in result && result.secretConfigured
+													? "configured in the gateway ✓"
+													: "set it in the gateway, then restart the worker; deliveries wait until it exists."}
+											</li>
+											<li>Give the project the same secret and install the SDK (@webhook-gateway/consumer).</li>
+										</ul>
+										<Link to="/projects" className="link" style={{ marginTop: 8 }}>
+											See it under Projects <ArrowRight size={14} aria-hidden="true" />
+										</Link>
+									</div>
+								</div>
+							) : null}
 						</div>
 					) : null}
-				</label>
+				</form>
 
-				<label className="field">
-					<span>Your name (audit log)</span>
-					<input value={actor} onChange={(e) => setActor(e.target.value)} placeholder="elvin" required />
-				</label>
-
-				<button type="submit" className="primary" disabled={!ready || connect.isPending}>
-					{connect.isPending ? "Connecting…" : "Connect project"}
-				</button>
-
-				{connect.isError ? (
-					<p className="error" role="alert">
-						Could not connect: {connect.error instanceof Error ? connect.error.message : "management API unavailable"}.
-					</p>
-				) : null}
-				{result?._tag === "Rejected" ? (
-					<p className="error" role="alert">
-						Not connected. {REASONS[result.reason] ?? result.reason}
-					</p>
-				) : null}
-				{result?._tag === "Connected" ? (
-					<div className="success" role="status">
-						<strong>Connected.</strong> Subscription <span className="mono">{result.subscriptionId.slice(0, 8)}</span> is active.
-						<ul>
-							<li>
-								Signing secret <span className="mono">{result.secretVariable}</span>:{" "}
-								{"secretConfigured" in result && result.secretConfigured ? (
-									"configured in the gateway ✓"
-								) : (
-									<strong>set it in the gateway, then restart the worker; deliveries wait until it exists.</strong>
-								)}
-							</li>
-							<li>Give the project the same secret and install the SDK (@webhook-gateway/consumer).</li>
-							<li>
-								<Link to="/projects">See it under Projects →</Link>
-							</li>
-						</ul>
+				<aside className="panel cmd-card" aria-label="Equivalent command">
+					<div className="cmd-head">
+						<div>
+							<div className="cmd-title">
+								<Terminal size={16} aria-hidden="true" /> Equivalent command
+							</div>
+							<p className="hint">The form runs the same code as this CLI command.</p>
+						</div>
+						<CopyButton text={commandText} />
 					</div>
-				) : null}
-			</form>
-
-			<aside className="card">
-				<h2>Equivalent command</h2>
-				<p className="muted small">The form runs the same code as this CLI command.</p>
-				<pre className="cli">{cli}</pre>
-				<Copy text={cli} />
-			</aside>
+					<Command lines={commandLines} />
+				</aside>
+			</div>
 		</div>
 	)
-}
-
-const OWNERSHIP_FLAG: Record<string, string> = {
-	agent: "agent",
-	voice: "voice",
-	flows_template_run: "flow-run",
-	flows_generation: "flow-generation",
-	reception_workspace: "reception-workspace",
-	github_repository: "github-repository",
-	github_organization: "github-organization",
-	github_installation: "github-installation",
 }

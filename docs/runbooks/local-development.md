@@ -161,6 +161,14 @@ bun run gw:dashboard        # http://127.0.0.1:3002 (reads SECRET_MANAGEMENT_API
 
 Every page refreshes every 10 seconds.
 
+**Look:**
+
+- **Design:** it follows the "Webhook-Gateway" Jav Design file, which uses the Arc kit with the blue accent.
+- **Themes:** light and dark. The dashboard follows the system setting until you use the sun or moon button in the top bar, and it remembers that choice in this browser.
+- **Assets:** fonts (Inter, Geist and Geist Mono, Latin subset) and icons (lucide) are bundled, so the page makes no external requests.
+- **Production badge:** the environment badge is amber in production.
+- **Restarting:** the server bundles the page when it starts, so restart `gw:dashboard` to see UI changes. Hot reload (`DASHBOARD_DEV=1`) breaks TanStack Router.
+
 **Security:**
 
 - **Network:** the dashboard binds to loopback only. Reach it through SSH or a private network, never a public tunnel.

@@ -12,6 +12,8 @@ import type { ConnectProjectInput, ConnectResult, DashboardQueries } from "@webh
 export interface RpcContext {
 	readonly environment: string
 	readonly providers: ReadonlyArray<string>
+	/** External HTTPS origin providers post to; lets the dashboard show full ingress URLs. */
+	readonly publicBaseUrl?: string
 	readonly requestId: string
 	/** Present when the management listener has database access (always in production). */
 	readonly dashboard?: DashboardQueries
@@ -61,6 +63,7 @@ export const router = {
 			service: "webhook-gateway",
 			environment: context.environment,
 			providers: context.providers,
+			publicBaseUrl: context.publicBaseUrl ?? null,
 		})),
 	},
 	dashboard: {
