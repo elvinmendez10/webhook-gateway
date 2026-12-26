@@ -29,6 +29,8 @@ export interface GatewayConfigShape {
 	readonly delivery: { readonly timeoutMs: number; readonly leaseMs: number; readonly maxAttempts: number }
 	readonly outboxPollMs: number
 	readonly recoveryIntervalMs: number
+	/** Idle Redis polling. Offers wake the worker immediately, so these only bound idle cost and crash recovery. */
+	readonly queue: { readonly pollMs: number; readonly lockRefreshMs: number; readonly lockExpirationMs: number }
 }
 
 export class GatewayConfig extends Context.Service<GatewayConfig, GatewayConfigShape>()("@webhook-gateway/config/GatewayConfig") {}
@@ -167,6 +169,10 @@ const validate = (
 	const timeoutMs = int("DELIVERY_TIMEOUT_MS", 10_000, 1_000, 30_000)
 	const leaseMs = int("DELIVERY_LEASE_MS", 60_000, 5_000, 600_000)
 	if (leaseMs < timeoutMs * 2) problem("DELIVERY_LEASE_MS", "must be at least twice DELIVERY_TIMEOUT_MS")
+	const queuePollMs = int("QUEUE_POLL_MS", 15_000, 1_000, 600_000)
+	const lockRefreshMs = int("QUEUE_LOCK_REFRESH_MS", 20_000, 1_000, 600_000)
+	const lockExpirationMs = int("QUEUE_LOCK_EXPIRATION_MS", 60_000, 5_000, 1_800_000)
+	if (lockExpirationMs < lockRefreshMs * 2) problem("QUEUE_LOCK_EXPIRATION_MS", "must be at least twice QUEUE_LOCK_REFRESH_MS")
 
 	const config: GatewayConfigShape = {
 		environment: runtimeEnv,
@@ -186,6 +192,7 @@ const validate = (
 		delivery: { timeoutMs, leaseMs, maxAttempts: int("MAX_DELIVERY_ATTEMPTS", 6, 1, 20) },
 		outboxPollMs: int("OUTBOX_POLL_MS", 1_000, 100, 60_000),
 		recoveryIntervalMs: int("RECOVERY_INTERVAL_MS", 60_000, 1_000, 3_600_000),
+		queue: { pollMs: queuePollMs, lockRefreshMs, lockExpirationMs },
 	}
 	return issues.length > 0 ? Effect.fail(new ConfigValidationError({ issues })) : Effect.succeed(config)
 }
