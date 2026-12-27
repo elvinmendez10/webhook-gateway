@@ -78,9 +78,29 @@ Put each new `SECRET_*` value (provider signing secret, subscription secret) in 
   - The event was `routed` to `simple-money`. The worker delivered it to the Convex receiver on the first attempt in 2.1 s, and the row was stored.
 - **Not yet done:** the production source uses a synthetic signing secret until a real Resend endpoint points at it (see [provider cutover](provider-cutover.md)). Then replace `SECRET_RESEND_PROD_WEBHOOK` with Resend's secret and redeploy.
 
+## Hosted dashboard
+
+`https://webhook-gateway-dashboard.vercel.app` (Vercel project `webhook-gateway-dashboard`):
+
+- **Who can open it:** Vercel Authentication protects every URL of the project (`ssoProtection.deploymentType = all`). Only AI Robotix team members, and people they grant access, get past the Vercel login. Anonymous requests are redirected to the login, and API calls get 401.
+- **How it works:** the React app is served as static files. `server.js` runs the management API inside the same function (`apps/api/src/management-service.ts`), so management is still never reachable from the network. It keeps the same allow-list proxy as the local dashboard: read-only procedures plus the audited, same-origin "Connect project".
+- **Database role:** `gateway_dashboard` (`infra/dashboard-grants.sql`). It can read operational metadata and connect projects. It cannot read event payloads, delivery bodies, payload blobs, app credentials or send intents, and it cannot delete or rewrite state (covered by `packages/db/test/integration/dashboard-role.test.ts`).
+- **Secrets:** it holds no gateway secrets, so the connect form always reports a subscription secret as not configured. After connecting a project, add its `SECRET_SUBSCRIPTIONS_…` value to `.local/vercel-production.env`, run `push-env.ts` for the gateway and redeploy the gateway.
+- **Deploy:**
+
+  ```sh
+  infra/vercel/build-dashboard.sh /tmp/wg-dash
+  cd /tmp/wg-dash && vercel link --yes --project webhook-gateway-dashboard --scope ai-robotix
+  bun "$OLDPWD/infra/vercel/push-env.ts" --scope ai-robotix --project webhook-gateway-dashboard --app dashboard \
+    --public-base-url https://webhook-gateway-rho.vercel.app --state "$OLDPWD/.local/vercel-production.env"
+  vercel deploy --prod --yes --scope ai-robotix
+  ```
+
+  Provisioning (`vercel-provision.ts`) creates the role and its credentials. Before the first deployment of a new dashboard project, turn on protection with `vercel api /v9/projects/<name> -X PATCH --input <(echo '{"ssoProtection":{"deploymentType":"all"}}')`.
+
 ## Operate
 
 - **Logs:** `vercel logs --scope ai-robotix --since 1h`. Function lines carry `"listener":"public"`; daemon lines come from the worker.
 - **Restart the worker:** redeploy, or scale it with `vercel daemons` (beta).
 - **Rollback:** `vercel rollback --scope ai-robotix`. The daemon follows the production deployment. Migrations are forward-only, so roll back code only while the schema is compatible.
-- **Dashboard:** `infra/vercel/prod-dashboard.sh` opens http://127.0.0.1:3202 with production data. It starts a loopback-only management API as the database owner plus the dashboard, using the secrets in `.local/vercel-production.env` and never the development `.env`. Nothing is exposed publicly. A dedicated read-only management role is still a follow-up.
+- **Local dashboard:** `infra/vercel/prod-dashboard.sh` opens http://127.0.0.1:3202 with production data as the database owner, for operators who need more than the hosted dashboard allows.
