@@ -1,8 +1,8 @@
 /**
  * Prepares a Supabase database for the Vercel deployment (idempotent, safe to re-run):
- *   1. creates or updates the login roles gateway_api and gateway_worker (random passwords, kept on re-run);
+ *   1. creates or updates the login roles gateway_api, gateway_worker and gateway_dashboard (random passwords, kept);
  *   2. applies migrations as the database owner;
- *   3. applies infra/runtime-grants.sql (least privilege per process);
+ *   3. applies infra/runtime-grants.sql and infra/dashboard-grants.sql (least privilege per process);
  *   4. removes every privilege of Supabase's public Data API roles (anon, authenticated) on the gateway tables,
  *      now and for future tables, so nothing is readable through the REST API even if the Data API is enabled;
  *   5. writes the runtime connection URLs and generated gateway secrets to a 0600 state file.
@@ -52,9 +52,12 @@ const keep = (key: string, make: () => string) => {
 }
 const apiPassword = keep("GATEWAY_API_PASSWORD", () => hex(24))
 const workerPassword = keep("GATEWAY_WORKER_PASSWORD", () => hex(24))
+const dashboardPassword = keep("GATEWAY_DASHBOARD_PASSWORD", () => hex(24))
 keep("SECRET_PAYLOADS_ENCRYPTION_KEYS", () => `p1:${base64(32)}`)
 keep("SECRET_GATEWAY_CORRELATION_KEY", () => base64(32))
 keep("SECRET_MANAGEMENT_API_TOKEN", () => hex(32))
+// The hosted dashboard calls its in-process management API with its own token.
+keep("DASHBOARD_MANAGEMENT_API_TOKEN", () => hex(32))
 
 const runtimeUrl = (role: string, password: string) => {
 	const url = new URL(ownerUrl)
@@ -65,25 +68,40 @@ const runtimeUrl = (role: string, password: string) => {
 }
 state.set("API_DATABASE_URL", runtimeUrl("gateway_api", apiPassword))
 state.set("WORKER_DATABASE_URL", runtimeUrl("gateway_worker", workerPassword))
+state.set("DASHBOARD_DATABASE_URL", runtimeUrl("gateway_dashboard", dashboardPassword))
 
 const owner = new SQL(ownerUrl.toString(), { max: 1, connectionTimeout: 10 })
+let step = "roles"
 try {
 	for (const [role, password] of [
 		["gateway_api", apiPassword],
 		["gateway_worker", workerPassword],
+		["gateway_dashboard", dashboardPassword],
 	] as const) {
+		step = `role ${role}`
 		const [exists] = await owner`select 1 from pg_roles where rolname = ${role}`
 		// Role names are constants; passwords are hex, so they are safe as literals in DDL (DDL takes no parameters).
-		await owner.unsafe(`${exists ? "alter" : "create"} role ${role} with login password '${password}' nosuperuser nocreatedb nocreaterole`)
+		// PostgreSQL 17 lets a non-superuser owner set role attributes only when creating the role; on re-runs only the
+		// password and LOGIN change. New roles never get SUPERUSER, CREATEDB or CREATEROLE.
+		await owner.unsafe(
+			exists
+				? `alter role ${role} with login password '${password}'`
+				: `create role ${role} with login password '${password}' nosuperuser nocreatedb nocreaterole`,
+		)
 	}
-	console.log("roles: gateway_api, gateway_worker ready")
+	console.log("roles: gateway_api, gateway_worker, gateway_dashboard ready")
 
+	step = "migrations"
 	const migrated = await Effect.runPromise(runMigrations(ownerUrl.toString()))
 	console.log(`migrations: ${migrated.applied} applied, ${migrated.total} total`)
 
+	step = "runtime grants"
 	await owner.unsafe(await Bun.file(new URL("../../../infra/runtime-grants.sql", import.meta.url)).text())
-	console.log("runtime grants applied")
+	step = "dashboard grants"
+	await owner.unsafe(await Bun.file(new URL("../../../infra/dashboard-grants.sql", import.meta.url)).text())
+	console.log("runtime and dashboard grants applied")
 
+	step = "Data API lockdown"
 	await owner.unsafe(`
 		revoke all on all tables in schema public from anon, authenticated;
 		revoke all on all sequences in schema public from anon, authenticated;
@@ -99,7 +117,7 @@ try {
 } catch (error) {
 	// Driver errors can echo statements; print only the error class and code.
 	const e = error as { name?: string; code?: string; errno?: string }
-	fail(`${e?.name ?? "error"} ${e?.errno ?? e?.code ?? ""}`.trim())
+	fail(`${step}: ${e?.name ?? "error"} ${e?.errno ?? e?.code ?? ""}`.trim())
 } finally {
 	await owner.close()
 }
