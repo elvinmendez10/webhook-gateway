@@ -3,12 +3,18 @@
  * Relay, routing, delivery and recovery loops against PostgreSQL (authoritative) and Redis (queue).
  * SIGTERM/SIGINT: stop taking work, let in-flight handlers commit (bounded by the HTTP timeout), then exit.
  */
-import { SQL } from "bun"
 import { drizzle } from "drizzle-orm/bun-sql/postgres"
 import { Cause, Duration, Effect, Fiber, Redacted } from "effect"
 import { loadConfig } from "@webhook-gateway/config"
 import { makeProviderRegistry, makeTokenIssuer, SecretStore } from "@webhook-gateway/core"
-import { cleanupOrphanPayloads, importPayloadKeys, makePayloadStore } from "@webhook-gateway/db"
+import {
+	cleanupOrphanPayloadBlobs,
+	cleanupOrphanPayloads,
+	importPayloadKeys,
+	makePayloadStore,
+	makePostgresBlobBackend,
+	openSql,
+} from "@webhook-gateway/db"
 import { makeElevenLabsAdapter } from "@webhook-gateway/provider-elevenlabs"
 import { makeGitHubAdapter } from "@webhook-gateway/provider-github"
 import { makeResendAdapter } from "@webhook-gateway/provider-resend"
@@ -50,7 +56,13 @@ const correlationKey = Buffer.from((await requiredSecret(SECRET_REFS.correlation
 if (correlationKey.byteLength < 32) fail("gateway correlation key must be base64 of at least 32 bytes")
 const issuer = await Effect.runPromise(makeTokenIssuer(correlationKey))
 
-const sql = new SQL(Redacted.value(config.databaseUrl), { max: 20, idleTimeout: 30, connectionTimeout: 3 })
+const sql = openSql(Redacted.value(config.databaseUrl), {
+	max: config.databasePoolMax,
+	idleTimeout: 30,
+	connectionTimeout: 3,
+	ca: config.databaseCaCert,
+})
+const blobs = config.payloadStore === "postgres" ? makePostgresBlobBackend(sql) : undefined
 let lastHeartbeat = 0
 const deps = {
 	onRelaySuccess: () => {
@@ -61,7 +73,7 @@ const deps = {
 		)
 	},
 	db: drizzle({ client: sql }),
-	payloads: makePayloadStore({ keys: payloadKeys, directory: config.payloadDirectory }),
+	payloads: makePayloadStore({ keys: payloadKeys, directory: config.payloadDirectory, ...(blobs ? { backend: blobs } : {}) }),
 	registry: makeProviderRegistry([
 		makeResendAdapter({ maxBodyBytes: config.limits.resendMaxBodyBytes }),
 		makeElevenLabsAdapter({ maxBodyBytes: config.limits.elevenlabsMaxBodyBytes }),
@@ -101,6 +113,10 @@ const sweep = setInterval(
 		if (sweeping) return
 		sweeping = true
 		try {
+			if (blobs) {
+				await cleanupOrphanPayloadBlobs(sql, 24 * 60 * 60_000)
+				return
+			}
 			// Skip known live files in memory so a sweep does not scan every table once per recording.
 			const live = new Set(
 				(

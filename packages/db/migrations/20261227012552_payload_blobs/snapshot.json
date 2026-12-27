@@ -1,0 +1,136 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "ac7e51fb-f675-4d69-b202-dd584551198a",
+	"prevIds": ["cd4d748b-b87c-485f-8dd4-fee9ce04eb60"],
+	"footprints": [
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "payload_blobs"],
+			"writes": [
+				"s|tbl|public.payload_blobs",
+				"n|tbl|public.payload_blobs",
+				"e|tbl|public.payload_blobs",
+				"n|rel|public.payload_blobs",
+				"n|type|public.payload_blobs",
+				"n|rel|public.payload_blobs_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "payload_blobs", "payload_blobs_created_idx"],
+			"writes": [
+				"s|idx|public.payload_blobs_created_idx",
+				"n|idx|public.payload_blobs_created_idx",
+				"e|idx|public.payload_blobs_created_idx",
+				"n|rel|public.payload_blobs_created_idx"
+			],
+			"reads": ["n|tbl|public.payload_blobs", "n|sch|public", "n|col|public.payload_blobs.created_at"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "payload_blobs",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "payload_blobs",
+				"name": "ref",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "payload_blobs",
+				"name": "ciphertext",
+				"type": "bytea",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "payload_blobs",
+				"name": "created_at",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "now()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "payload_blobs",
+				"name": "payload_blobs_created_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "created_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "payload_blobs",
+				"name": "payload_blobs_pkey",
+				"columns": ["ref"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "payload_blobs",
+				"name": "payload_blobs_ref_check",
+				"value": "\"ref\" ~ '^[0-9a-f]{40}$'",
+				"entityType": "checks"
+			}
+		}
+	]
+}

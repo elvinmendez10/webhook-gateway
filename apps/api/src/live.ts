@@ -31,6 +31,9 @@ export const payloadStoreFromSecrets = (options: Omit<PayloadStoreOptions, "keys
 
 export interface IngressLayerOptions {
 	readonly databaseUrl: string
+	/** PEM of a private CA for the database (e.g. Supabase). */
+	readonly databaseCa?: string | undefined
+	readonly databasePoolMax?: number
 	readonly payloads: Omit<PayloadStoreOptions, "keys">
 	readonly secretLayer: Layer.Layer<SecretStore>
 	readonly adapters: ReadonlyArray<ProviderAdapter<SecretStore>>
@@ -38,7 +41,9 @@ export interface IngressLayerOptions {
 
 export const makeIngressLayer = (options: IngressLayerOptions) =>
 	Layer.mergeAll(
-		Layer.mergeAll(sourceRepositoryLayer, eventRepositoryLayer).pipe(Layer.provide(databaseLayer(options.databaseUrl))),
+		Layer.mergeAll(sourceRepositoryLayer, eventRepositoryLayer).pipe(
+			Layer.provide(databaseLayer(options.databaseUrl, { ca: options.databaseCa, max: options.databasePoolMax })),
+		),
 		payloadStoreFromSecrets(options.payloads).pipe(Layer.provide(options.secretLayer)),
 		options.secretLayer,
 		providerRegistryLayer(options.adapters),

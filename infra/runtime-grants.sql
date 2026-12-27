@@ -19,4 +19,9 @@ GRANT SELECT, INSERT ON public.event_grants TO gateway_worker;
 GRANT SELECT, INSERT, UPDATE ON public.destination_limits, public.deliveries,
   public.delivery_attempts, public.outbox TO gateway_worker;
 GRANT INSERT ON public.audit_log TO gateway_worker;
+
+-- PAYLOAD_STORE=postgres (Vercel): the API writes large payloads before acknowledging and discards a lost race;
+-- the worker reads them, writes protected delivery bodies and sweeps orphans.
+GRANT INSERT, DELETE, SELECT (ref) ON public.payload_blobs TO gateway_api;
+GRANT SELECT, INSERT, DELETE ON public.payload_blobs TO gateway_worker;
 COMMIT;

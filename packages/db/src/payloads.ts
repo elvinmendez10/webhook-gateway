@@ -16,6 +16,7 @@
 import { constants } from "node:fs"
 import { mkdir, open, readdir, readFile, rename, rm, stat, statfs } from "node:fs/promises"
 import { join, resolve, sep } from "node:path"
+import type { SQL } from "bun"
 import { Effect, Layer } from "effect"
 import { PayloadIntegrityError, StorageUnavailable } from "@webhook-gateway/contracts"
 import { PayloadStore, type StoredPayload } from "@webhook-gateway/core"
@@ -90,9 +91,48 @@ export const decryptPayload = async (
 	}
 }
 
+/**
+ * Where large ciphertext lives when there is no shared disk. `write` must be durable before it resolves (the
+ * event commits right after); `read` rejects when the ref is unknown.
+ */
+export interface PayloadBlobBackend {
+	readonly write: (ref: string, ciphertext: Uint8Array) => Promise<void>
+	readonly read: (ref: string) => Promise<Uint8Array>
+	readonly remove: (ref: string) => Promise<void>
+}
+
+/** Ciphertext rows in PostgreSQL (`payload_blobs`). */
+export const makePostgresBlobBackend = (sql: SQL): PayloadBlobBackend => ({
+	write: async (ref, ciphertext) => {
+		await sql`insert into payload_blobs (ref, ciphertext) values (${ref}, ${ciphertext})`
+	},
+	read: async (ref) => {
+		const [row] = await sql`select ciphertext from payload_blobs where ref = ${ref}`
+		if (!row) throw new Error("payload blob not found")
+		return new Uint8Array(row.ciphertext as Uint8Array)
+	},
+	remove: async (ref) => {
+		await sql`delete from payload_blobs where ref = ${ref}`
+	},
+})
+
+/** Deletes blobs older than the grace period that no event, conflict or delivery references (one statement). */
+export const cleanupOrphanPayloadBlobs = async (sql: SQL, graceMs: number): Promise<number> => {
+	const rows = await sql`delete from payload_blobs b
+ where b.created_at < now() - make_interval(secs => ${graceMs / 1000})
+   and not exists (select 1 from events where payload_ref = b.ref)
+   and not exists (select 1 from event_conflicts where restricted_payload_ref = b.ref)
+   and not exists (select 1 from deliveries where body_ref = b.ref)
+ returning b.ref`
+	return rows.length
+}
+
 export interface PayloadStoreOptions {
 	readonly keys: ReadonlyArray<PayloadKey>
+	/** Directory for the file store. Ignored when `backend` is set. */
 	readonly directory: string
+	/** Stores large payloads somewhere other than the local disk (e.g. PostgreSQL on Vercel). */
+	readonly backend?: PayloadBlobBackend
 	/** Payloads up to this size are stored inline in PostgreSQL. */
 	readonly inlineMaxBytes?: number
 	/** Refuse new files when free space would drop below this. */
@@ -155,6 +195,11 @@ export const makePayloadStore = (options: PayloadStoreOptions): PayloadStore["Se
 				try: async (): Promise<StoredPayload> => {
 					const ciphertext = await encryptPayload(bytes, context.scope, current)
 					if (!context.forceFile && bytes.byteLength <= inlineMax) return { _tag: "Inline", ciphertext }
+					if (options.backend) {
+						const ref = Buffer.from(crypto.getRandomValues(new Uint8Array(20))).toString("hex")
+						await options.backend.write(ref, ciphertext)
+						return { _tag: "File", ref }
+					}
 					await mkdir(directory, { recursive: true, mode: 0o700 })
 					const fs = await statfs(directory)
 					if (fs.bavail * fs.bsize - ciphertext.byteLength < (options.minFreeBytes ?? 512 * 1024 * 1024)) throw new Error("disk budget")
@@ -167,7 +212,9 @@ export const makePayloadStore = (options: PayloadStoreOptions): PayloadStore["Se
 			}),
 		discardUncommitted: (ref) =>
 			Effect.promise(async () => {
-				if (FILE_REF.test(ref)) await rm(pathFor(directory, ref), { force: true }).catch(() => undefined)
+				if (!FILE_REF.test(ref)) return
+				if (options.backend) await options.backend.remove(ref).catch(() => undefined)
+				else await rm(pathFor(directory, ref), { force: true }).catch(() => undefined)
 			}),
 		get: (stored, context) =>
 			Effect.gen(function* () {
@@ -176,10 +223,12 @@ export const makePayloadStore = (options: PayloadStoreOptions): PayloadStore["Se
 				if (stored._tag === "Inline") envelope = stored.ciphertext
 				else {
 					if (!FILE_REF.test(stored.ref)) return yield* new PayloadIntegrityError({ ref })
+					const backend = options.backend
 					const path = pathFor(directory, stored.ref)
-					if (!path.startsWith(directory + sep)) return yield* new PayloadIntegrityError({ ref })
+					if (!backend && !path.startsWith(directory + sep)) return yield* new PayloadIntegrityError({ ref })
+					const blobRef = stored.ref
 					envelope = yield* Effect.tryPromise({
-						try: async () => new Uint8Array(await readFile(path)),
+						try: async () => (backend ? await backend.read(blobRef) : new Uint8Array(await readFile(path))),
 						catch: () => new StorageUnavailable({ operation: "payload_get" }),
 					})
 				}

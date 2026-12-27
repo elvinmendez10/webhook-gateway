@@ -11,12 +11,24 @@ export type DbOrTx = Db | Parameters<Parameters<Db["transaction"]>[0]>[0]
 
 export class Database extends Context.Service<Database, { readonly db: Db; readonly sql: SQL }>()("@webhook-gateway/db/Database") {}
 
-export const databaseLayer = (url: string, options: { readonly max?: number } = {}) =>
+export interface SqlOptions {
+	readonly max?: number | undefined
+	readonly idleTimeout?: number
+	readonly connectionTimeout?: number
+	/** PEM of a private CA that signs the server certificate (e.g. Supabase). Verification stays verify-full. */
+	readonly ca?: string | undefined
+}
+
+/** Opens a Bun SQL pool. A `ca` adds trust for that certificate authority only for this pool. */
+export const openSql = (url: string, { ca, ...options }: SqlOptions = {}) =>
+	new SQL(url, { ...options, ...(ca ? { tls: { ca, rejectUnauthorized: true } } : {}) })
+
+export const databaseLayer = (url: string, options: { readonly max?: number | undefined; readonly ca?: string | undefined } = {}) =>
 	Layer.effect(
 		Database,
 		Effect.acquireRelease(
 			Effect.sync(() => {
-				const sql = new SQL(url, { max: options.max ?? 10, idleTimeout: 30, connectionTimeout: 3 })
+				const sql = openSql(url, { max: options.max ?? 10, idleTimeout: 30, connectionTimeout: 3, ca: options.ca })
 				return { sql, db: makeDb(sql) }
 			}),
 			({ sql }) => Effect.promise(() => sql.close()),
