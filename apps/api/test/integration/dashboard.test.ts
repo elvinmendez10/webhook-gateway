@@ -130,11 +130,24 @@ describe("WG-041 dashboard procedures", () => {
 		const overview = (await rpc("overview")).json as {
 			applications: number
 			activeSubscriptions: number
-			hourly: unknown[]
-			events24h: unknown[]
+			windowHours: number
+			bucket: string
+			series: unknown[]
+			events: unknown[]
+			lastEventAt: string | null
 		}
-		expect(overview).toMatchObject({ applications: 1, activeSubscriptions: 1 })
-		expect(overview.hourly).toHaveLength(24)
+		expect(overview).toMatchObject({ applications: 1, activeSubscriptions: 1, windowHours: 24, bucket: "hour", deliveringApplications: 1 })
+		expect(overview.series).toHaveLength(24)
+		expect(overview.lastEventAt).not.toBeNull()
+		for (const [windowHours, buckets] of [
+			[168, 7],
+			[720, 30],
+		] as const) {
+			const wide = (await rpc("overview", { windowHours })).json as { bucket: string; series: unknown[]; windowHours: number }
+			expect(wide).toMatchObject({ bucket: "day", windowHours })
+			expect(wide.series).toHaveLength(buckets)
+		}
+		expect((await rpc("overview", { windowHours: 5 })).status).toBe(400)
 		const [project] = (await rpc("projects")).json as Array<Record<string, unknown>>
 		expect(project).toMatchObject({
 			slug: "agt-engine",

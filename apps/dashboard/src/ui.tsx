@@ -1,5 +1,22 @@
-/** Shared building blocks for the dashboard, matching the Arc kit used in the Jav Design file. */
-import { AudioLines, Check, Copy, Github, Mail, Moon, Sun, Webhook, type LucideIcon } from "lucide-react"
+/** Shared building blocks for the dashboard, matching the Arc kit used in the Jav Design file ("Rediseño · Arc"). */
+import {
+	AudioLines,
+	Check,
+	ChevronDown,
+	ChevronLeft,
+	ChevronRight,
+	CircleAlert,
+	Copy,
+	GitBranch,
+	Info,
+	Mail,
+	Moon,
+	Search,
+	Sun,
+	Webhook,
+	X,
+	type LucideIcon,
+} from "lucide-react"
 import { type ReactNode, useState } from "react"
 
 // ---- formatting ------------------------------------------------------------------------------------------
@@ -20,6 +37,32 @@ export const sentence = (value: string) => {
 	return words.charAt(0).toUpperCase() + words.slice(1)
 }
 export const label = (value: string) => value.replaceAll("_", " ")
+const HTTP: Record<string, string> = {
+	"400": "Bad Request",
+	"401": "Unauthorized",
+	"403": "Forbidden",
+	"404": "Not Found",
+	"408": "Request Timeout",
+	"410": "Gone",
+	"413": "Payload Too Large",
+	"429": "Too Many Requests",
+	"500": "Internal Server Error",
+	"502": "Bad Gateway",
+	"503": "Service Unavailable",
+	"504": "Gateway Timeout",
+}
+/** Delivery error codes: "http_410" → "410 Gone"; anything else as a sentence. */
+export const errorText = (code: string) => {
+	const http = /^http_(\d{3})$/.exec(code)
+	if (http) return `${http[1]}${HTTP[http[1]!] ? ` ${HTTP[http[1]!]}` : ""}`
+	return sentence(code)
+}
+export const percent = (part: number, whole: number) => {
+	if (whole === 0) return "—"
+	const value = (part / whole) * 100
+	if (value > 0 && value < 0.1) return "<0.1%"
+	return `${value >= 99.95 || value === 0 ? Math.round(value) : value.toFixed(1)}%`
+}
 
 /** "com.resend.email.sent", "com.resend.email.delivered" → "com.resend.email.{sent, delivered}". */
 export const compactTypes = (types: ReadonlyArray<string>) => {
@@ -51,13 +94,16 @@ export const TONE: Record<string, Tone> = {
 	processing: "neutral",
 	ignored: "neutral",
 	cancelled: "neutral",
+	paused: "neutral",
 	retrying: "warning",
 	half_open: "warning",
 	unresolved: "warning",
 	deprecated: "warning",
 	suspended: "warning",
-	quarantined: "danger",
+	degraded: "warning",
+	quarantined: "warning",
 	dead_letter: "danger",
+	needs_replay: "danger",
 	open: "danger",
 	disabled: "danger",
 }
@@ -71,9 +117,6 @@ export const Badge = ({ value, tone, children }: { value?: string; tone?: Tone; 
 export const EnvBadge = ({ environment }: { environment: string | undefined }) =>
 	environment ? <span className={`badge ${environment === "production" ? "badge-production" : "badge-info"}`}>{environment}</span> : null
 
-const DOT: Record<Tone, string> = { success: "", warning: " warning", danger: " danger", neutral: " neutral" }
-export const Dot = ({ tone }: { tone: Tone }) => <span className={`dot small${DOT[tone]}`} aria-hidden="true" />
-
 // ---- layout pieces ---------------------------------------------------------------------------------------
 
 export const PageHead = ({
@@ -83,42 +126,45 @@ export const PageHead = ({
 	aside,
 }: {
 	title: string
-	description: string
+	description: ReactNode
 	badge?: ReactNode
 	aside?: ReactNode
 }) => (
 	<header className="page-head">
-		<div>
+		<div className="page-head-text">
 			<div className="page-title">
 				<h1>{title}</h1>
 				{badge}
 			</div>
 			<p>{description}</p>
 		</div>
-		{aside}
+		{aside ? <div className="page-head-aside">{aside}</div> : null}
 	</header>
 )
 
-export const Metric = ({
+/** KPI card: label with a status pill, a large value and a one-line note. */
+export const MetricCard = ({
 	label: name,
 	value,
 	note,
-	tone,
-	flag,
+	pill,
+	pillTone = "success",
+	noteTone,
 }: {
 	label: string
-	value: number
+	value: ReactNode
 	note: string
-	tone?: "danger" | "warning"
-	flag?: string
+	pill?: string | undefined
+	pillTone?: Tone
+	noteTone?: Tone
 }) => (
 	<div className="metric">
 		<div className="metric-top">
 			<span>{name}</span>
-			{flag ? <Badge tone={tone === "danger" ? "danger" : "warning"}>{flag}</Badge> : null}
+			{pill ? <span className={`pill pill-${pillTone}`}>{pill}</span> : null}
 		</div>
-		<div className={`metric-value${tone ? ` ${tone}` : ""}`}>{number.format(value)}</div>
-		<div className="metric-note" title={note}>
+		<div className="metric-value">{typeof value === "number" ? number.format(value) : value}</div>
+		<div className={`metric-note${noteTone ? ` tone-${noteTone}` : ""}`} title={note}>
 			{note}
 		</div>
 	</div>
@@ -145,66 +191,194 @@ export const EmptyState = ({
 	</div>
 )
 
-export const Note = ({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) => (
-	<div className="note">
-		<Icon size={16} aria-hidden="true" />
-		<span>{children}</span>
-	</div>
-)
-
 export const Loading = ({ what }: { what: string }) => (
 	<p className="loading" role="status">
 		Loading {what}…
 	</p>
 )
 export const Failed = ({ error }: { error: unknown }) => (
-	<div className="alert" role="alert">
-		Could not load data: {error instanceof Error ? error.message : "management API unavailable"}. Retrying automatically.
+	<Alert tone="danger" title="Could not load data">
+		{error instanceof Error ? error.message : "management API unavailable"}. Retrying automatically.
+	</Alert>
+)
+
+export const Alert = ({
+	tone = "info",
+	title,
+	children,
+	onDismiss,
+}: {
+	tone?: "info" | "danger" | "success" | "warning"
+	title: string
+	children?: ReactNode
+	onDismiss?: () => void
+}) => (
+	<div className={`alert alert-${tone}`} role={tone === "danger" ? "alert" : "status"}>
+		{tone === "info" ? (
+			<Info size={18} aria-hidden="true" />
+		) : tone === "success" ? (
+			<Check size={18} aria-hidden="true" />
+		) : (
+			<CircleAlert size={18} aria-hidden="true" />
+		)}
+		<div className="alert-body">
+			<div className="alert-title">{title}</div>
+			{children ? <div className="alert-text">{children}</div> : null}
+		</div>
+		{onDismiss ? (
+			<button type="button" className="alert-close" aria-label="Dismiss" onClick={onDismiss}>
+				<X size={16} aria-hidden="true" />
+			</button>
+		) : null}
 	</div>
 )
 
-/** Pill filters: "All" plus one tab per state, each with its count and a colored dot. */
-export const StateTabs = ({
-	states,
-	counts,
-	total,
-	current,
+// ---- controls --------------------------------------------------------------------------------------------
+
+/** Segmented control (period, organization). */
+export const Segmented = <T extends string>({
+	options,
+	value,
 	onChange,
+	label: name,
 }: {
-	states: ReadonlyArray<string>
-	counts: Record<string, number>
-	total: number
-	current: string
-	onChange: (state: string) => void
+	options: ReadonlyArray<readonly [T, string]>
+	value: T
+	onChange: (value: T) => void
+	label: string
 }) => (
-	<div className="tabs" role="group" aria-label="Filter by state">
-		<button type="button" className="tab" aria-pressed={current === ""} onClick={() => onChange("")}>
-			All <span className="count">{total}</span>
-		</button>
-		{states.map((state) => (
-			<button key={state} type="button" className="tab" aria-pressed={current === state} onClick={() => onChange(state)}>
-				<Dot tone={toneOf(state)} />
-				{sentence(state)} <span className="count">{counts[state] ?? 0}</span>
+	<div className="segmented" role="group" aria-label={name}>
+		{options.map(([key, text]) => (
+			<button key={key} type="button" aria-pressed={value === key} onClick={() => onChange(key)}>
+				{text}
 			</button>
 		))}
 	</div>
 )
 
+/** Tabs with counts ("All · 4,793"). */
+export const CountTabs = <T extends string>({
+	tabs,
+	value,
+	onChange,
+}: {
+	tabs: ReadonlyArray<readonly [T, string, number]>
+	value: T
+	onChange: (value: T) => void
+}) => (
+	<div className="segmented tabs" role="group" aria-label="Filter by state">
+		{tabs.map(([key, text, count]) => (
+			<button key={key} type="button" aria-pressed={value === key} onClick={() => onChange(key)}>
+				{text} · {number.format(count)}
+			</button>
+		))}
+	</div>
+)
+
+export const SelectField = ({
+	value,
+	onChange,
+	options,
+	label: name,
+	className,
+}: {
+	value: string
+	onChange: (value: string) => void
+	options: ReadonlyArray<readonly [string, string]>
+	label: string
+	className?: string
+}) => (
+	<label className={`select-field${className ? ` ${className}` : ""}`}>
+		<span className="sr-only">{name}</span>
+		<select value={value} onChange={(e) => onChange(e.target.value)}>
+			{options.map(([key, text]) => (
+				<option key={key} value={key}>
+					{text}
+				</option>
+			))}
+		</select>
+		<ChevronDown size={16} aria-hidden="true" />
+	</label>
+)
+
+export const SearchField = ({
+	value,
+	onChange,
+	placeholder,
+	className,
+}: {
+	value: string
+	onChange: (value: string) => void
+	placeholder: string
+	className?: string
+}) => (
+	<label className={`search-field${className ? ` ${className}` : ""}`}>
+		<Search size={16} aria-hidden="true" />
+		<span className="sr-only">{placeholder}</span>
+		<input type="search" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+	</label>
+)
+
+/** "‹ 1 2 3 … 48 ›" with the current page outlined. */
+export const Pagination = ({ page, pages, onChange }: { page: number; pages: number; onChange: (page: number) => void }) => {
+	if (pages <= 1) return null
+	const visible = new Set([1, 2, 3, page - 1, page, page + 1, pages].filter((p) => p >= 1 && p <= pages))
+	const list = [...visible].toSorted((a, b) => a - b)
+	return (
+		<nav className="pagination" aria-label="Pagination">
+			<button type="button" className="page-arrow" disabled={page <= 1} onClick={() => onChange(page - 1)} aria-label="Previous page">
+				<ChevronLeft size={16} aria-hidden="true" />
+			</button>
+			{list.map((p, i) => (
+				<span key={p} className="page-item">
+					{i > 0 && p - list[i - 1]! > 1 ? <span className="page-gap">…</span> : null}
+					<button type="button" className="page-number" aria-current={p === page ? "page" : undefined} onClick={() => onChange(p)}>
+						{p}
+					</button>
+				</span>
+			))}
+			<button type="button" className="page-arrow" disabled={page >= pages} onClick={() => onChange(page + 1)} aria-label="Next page">
+				<ChevronRight size={16} aria-hidden="true" />
+			</button>
+		</nav>
+	)
+}
+export const PAGE_SIZE = 10
+export const pageOf = <T,>(rows: ReadonlyArray<T>, page: number) => {
+	const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+	const current = Math.min(Math.max(1, page), pages)
+	const start = (current - 1) * PAGE_SIZE
+	return { pages, current, start, slice: rows.slice(start, start + PAGE_SIZE) }
+}
+
+export const Avatar = ({ name }: { name: string }) => {
+	const words = name.split(/[\s:._-]+/).filter(Boolean)
+	const initials = (words.length > 1 && name.includes("-") ? `${words[0]![0]}${words[1]![0]}` : (words[0]?.[0] ?? "?")).toUpperCase()
+	return (
+		<span className="avatar" aria-hidden="true">
+			{initials}
+		</span>
+	)
+}
+
 // ---- providers -------------------------------------------------------------------------------------------
 
-const PROVIDER_ICON: Record<string, LucideIcon> = { resend: Mail, elevenlabs: AudioLines, github: Github }
-export const ProviderIcon = ({ provider, small }: { provider: string; small?: boolean }) => {
-	const Icon = PROVIDER_ICON[provider] ?? Webhook
-	return (
-		<span className={`provider-icon${small ? " small" : ""}`} aria-hidden="true">
-			<Icon size={small ? 14 : 16} />
+const PROVIDER_ICON: Record<string, LucideIcon> = { resend: Mail, elevenlabs: AudioLines, github: GitBranch }
+export const providerIcon = (provider: string) => PROVIDER_ICON[provider] ?? Webhook
+export const ProviderIcon = ({ provider, boxed = true }: { provider: string; boxed?: boolean }) => {
+	const Icon = providerIcon(provider)
+	return boxed ? (
+		<span className="icon-box" aria-hidden="true">
+			<Icon size={16} />
 		</span>
+	) : (
+		<Icon size={16} className="provider-glyph" aria-hidden="true" />
 	)
 }
 
 // ---- copy ------------------------------------------------------------------------------------------------
 
-const useCopy = (text: string) => {
+export const useCopy = (text: string) => {
 	const [done, setDone] = useState(false)
 	const copy = () => {
 		void navigator.clipboard?.writeText(text).then(() => {

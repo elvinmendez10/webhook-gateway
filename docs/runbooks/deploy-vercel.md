@@ -101,6 +101,8 @@ Put each new `SECRET_*` value (provider signing secret, subscription secret) in 
 ## Operate
 
 - **Logs:** `vercel logs --scope ai-robotix --since 1h`. Function lines carry `"listener":"public"`; daemon lines come from the worker.
+- **Replay a dead letter:** the dashboard's Replay button copies the command. Replays need the delivery body, which the dashboard role cannot read, so they stay an audited operator command:
+  `infra/vercel/prod-ops.sh bun --no-env-file packages/db/scripts/replay.ts --delivery <id> --reason "endpoint fixed" --actor <you>`. Locally, run `bun run gw:replay`.
 - **Restart the worker:** redeploy, or scale it with `vercel daemons` (beta).
 - **Rollback:** `vercel rollback --scope ai-robotix`. The daemon follows the production deployment. Migrations are forward-only, so roll back code only while the schema is compatible.
 - **Local dashboard:** `infra/vercel/prod-dashboard.sh` opens http://127.0.0.1:3202 with production data as the database owner, for operators who need more than the hosted dashboard allows.

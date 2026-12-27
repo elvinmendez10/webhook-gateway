@@ -8,7 +8,7 @@ import { Link } from "@tanstack/react-router"
 import { ArrowRight, Check, ChevronDown, CircleAlert, Info, KeyRound, ListChecks, Terminal } from "lucide-react"
 import { type ReactNode, useMemo, useState } from "react"
 import { client, orpc } from "./api.ts"
-import { CopyButton, CopyIcon, EnvBadge, PageHead } from "./ui.tsx"
+import { Alert, CopyIcon, PageHead } from "./ui.tsx"
 
 /** Suggested event types per provider; any other type can be added by name. */
 const CATALOG: Record<string, ReadonlyArray<string>> = {
@@ -100,9 +100,9 @@ const hostOf = (url: string) => {
 	}
 }
 
-const Step = ({ n, children, labelledBy }: { n: number; children: ReactNode; labelledBy?: string }) => (
+const Step = ({ n, done, children, labelledBy }: { n: number; done?: boolean; children: ReactNode; labelledBy?: string }) => (
 	<div className="step" {...(labelledBy ? { role: "group", "aria-labelledby": labelledBy } : {})}>
-		<span className="step-n" aria-hidden="true">
+		<span className={`step-n${done ? " done" : ""}`} aria-hidden="true">
 			{n}
 		</span>
 		{children}
@@ -217,8 +217,7 @@ export const ConnectProject = () => {
 		<div className="page">
 			<PageHead
 				title="Connect a project"
-				badge={<EnvBadge environment={environment} />}
-				description="Subscribes a project to an existing provider webhook. No new Resend or provider webhook is created."
+				description={`Subscribe a project to an existing provider webhook in ${ownershipOptions ? "seven" : "six"} steps`}
 			/>
 			<div className="connect-grid">
 				<form
@@ -230,7 +229,7 @@ export const ConnectProject = () => {
 					}}
 				>
 					<div className="steps">
-						<Step n={++n}>
+						<Step n={++n} done={Boolean(source)}>
 							<label className="field">
 								<span className="field-label">Provider source (shared webhook)</span>
 								<span className="control select">
@@ -257,7 +256,7 @@ export const ConnectProject = () => {
 							</label>
 						</Step>
 
-						<Step n={++n}>
+						<Step n={++n} done={/^[a-z0-9][a-z0-9-]*$/.test(app)}>
 							<label className="field">
 								<span className="field-label">Project name</span>
 								<span className="control">
@@ -280,7 +279,7 @@ export const ConnectProject = () => {
 							</label>
 						</Step>
 
-						<Step n={++n}>
+						<Step n={++n} done={Boolean(host)}>
 							<label className="field">
 								<span className="field-label">Where the project receives events (HTTPS)</span>
 								<span className="control mono">
@@ -294,12 +293,19 @@ export const ConnectProject = () => {
 									/>
 								</span>
 								<span className="hint">
-									Approved host: {host ? <span className="mono">{host}</span> : "—"} · deliveries can only go to this host
+									Becomes the approved host
+									{host ? (
+										<>
+											{" "}
+											(<span className="mono">{host}</span>)
+										</>
+									) : null}{" "}
+									— deliveries can only go to this host.
 								</span>
 							</label>
 						</Step>
 
-						<Step n={++n} labelledBy="events-label">
+						<Step n={++n} done={types.length > 0} labelledBy="events-label">
 							<div className="field">
 								<span id="events-label" className="field-label">
 									Events it wants
@@ -341,7 +347,7 @@ export const ConnectProject = () => {
 						</Step>
 
 						{ownershipOptions ? (
-							<Step n={++n} labelledBy="owns-label">
+							<Step n={++n} done={Boolean(ownershipKind && ownershipId)} labelledBy="owns-label">
 								<div className="field">
 									<span id="owns-label" className="field-label">
 										<span>
@@ -381,7 +387,7 @@ export const ConnectProject = () => {
 							</Step>
 						) : null}
 
-						<Step n={++n}>
+						<Step n={++n} done={/^[a-z0-9-]+$/.test(secretName)}>
 							<div className="field">
 								<div className="field-label">
 									<label htmlFor="secret-name">Signing secret name</label>
@@ -429,7 +435,7 @@ export const ConnectProject = () => {
 							</div>
 						</Step>
 
-						<Step n={++n}>
+						<Step n={++n} done={Boolean(actor.trim())}>
 							<label className="field">
 								<span className="field-label">Your name (audit log)</span>
 								<span className="control">
@@ -488,17 +494,19 @@ export const ConnectProject = () => {
 					) : null}
 				</form>
 
-				<aside className="panel cmd-card" aria-label="Equivalent command">
-					<div className="cmd-head">
-						<div>
-							<div className="cmd-title">
-								<Terminal size={16} aria-hidden="true" /> Equivalent command
-							</div>
-							<p className="hint">The form runs the same code as this CLI command.</p>
+				<aside className="connect-side">
+					<section className="panel code-card" aria-label="Equivalent command">
+						<div className="code-head">
+							<Terminal size={16} aria-hidden="true" />
+							<span className="code-title">Equivalent command</span>
+							<span className="code-lang">· shell</span>
+							<CopyIcon text={commandText} what="command" />
 						</div>
-						<CopyButton text={commandText} />
-					</div>
-					<Command lines={commandLines} />
+						<Command lines={commandLines} />
+					</section>
+					<Alert tone="info" title="No new webhook is created">
+						The project subscribes to an existing provider source. The form runs the same code as this CLI command.
+					</Alert>
 				</aside>
 			</div>
 		</div>

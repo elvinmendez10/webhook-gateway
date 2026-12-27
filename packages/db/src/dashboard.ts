@@ -20,19 +20,41 @@ const typesOf = (filter: unknown): ReadonlyArray<string> => {
 	return Array.isArray(types) ? types.filter((t): t is string => typeof t === "string") : []
 }
 
+/** Overview windows the dashboard offers: last 24 hours (hourly buckets), 7 or 30 days (daily buckets). */
+export const OVERVIEW_WINDOWS = [24, 168, 720] as const
+export type OverviewWindow = (typeof OVERVIEW_WINDOWS)[number]
+
 export interface DashboardOverview {
 	readonly generatedAt: string
+	readonly windowHours: OverviewWindow
+	readonly bucket: "hour" | "day"
 	readonly organizations: number
 	readonly applications: number
+	/** Applications with at least one enabled subscription. */
+	readonly deliveringApplications: number
 	readonly sources: ReadonlyArray<{ readonly provider: string; readonly count: number }>
 	readonly activeSubscriptions: number
-	readonly events24h: ReadonlyArray<{ readonly state: string; readonly count: number }>
-	readonly deliveries24h: ReadonlyArray<{ readonly state: string; readonly count: number }>
+	/** Events received in the window, by routing state. */
+	readonly events: ReadonlyArray<{ readonly state: string; readonly count: number }>
+	/** Events received in the window just before this one (for the trend). */
+	readonly eventsPrevious: number
+	/** Deliveries created in the window, by state. */
+	readonly deliveries: ReadonlyArray<{ readonly state: string; readonly count: number }>
 	readonly deadLetters: number
+	readonly oldestDeadLetter: { readonly at: string; readonly app: string } | null
 	readonly openWork: number
+	/** Open work rows due more than a minute ago. */
+	readonly overdueWork: number
 	readonly oldestDueAgeMs: number
 	readonly openBreakers: number
-	readonly hourly: ReadonlyArray<{ readonly hour: string; readonly events: number; readonly delivered: number; readonly failed: number }>
+	readonly breakers: ReadonlyArray<{
+		readonly host: string
+		readonly state: string
+		readonly openUntil: string | null
+		readonly failures: number
+	}>
+	readonly lastEventAt: string | null
+	readonly series: ReadonlyArray<{ readonly at: string; readonly events: number; readonly delivered: number; readonly failed: number }>
 }
 
 export interface DashboardProject {
@@ -123,7 +145,7 @@ export interface DashboardAudit {
 }
 
 export interface DashboardQueries {
-	readonly overview: () => Effect.Effect<DashboardOverview, DatabaseUnavailable>
+	readonly overview: (filter?: { readonly windowHours?: OverviewWindow }) => Effect.Effect<DashboardOverview, DatabaseUnavailable>
 	readonly projects: () => Effect.Effect<ReadonlyArray<DashboardProject>, DatabaseUnavailable>
 	readonly sources: () => Effect.Effect<ReadonlyArray<DashboardSource>, DatabaseUnavailable>
 	readonly events: (filter: {
@@ -139,19 +161,29 @@ export interface DashboardQueries {
 }
 
 export const makeDashboardQueries = (db: Db): DashboardQueries => ({
-	overview: () =>
+	overview: (filter = {}) =>
 		query("dashboard_overview", async (): Promise<DashboardOverview> => {
+			const windowHours: OverviewWindow = filter.windowHours ?? 24
+			const bucket = windowHours === 24 ? "hour" : "day"
+			const span = sql.raw(`interval '${windowHours} hours'`)
+			const step = sql.raw(bucket === "hour" ? "interval '1 hour'" : "interval '1 day'")
+			const unit = sql.raw(`'${bucket}'`)
+			const buckets = sql.raw(String(bucket === "hour" ? 23 : windowHours / 24 - 1))
 			const [totals] = rows<Record<string, unknown>>(
 				await db.execute(sql`
 					select
 						(select count(*) from organizations) as organizations,
 						(select count(*) from applications) as applications,
+						(select count(distinct app_id) from subscriptions where enabled) as delivering_applications,
 						(select count(*) from subscriptions where enabled) as active_subscriptions,
+						(select count(*) from events where received_at > now() - 2 * ${span} and received_at <= now() - ${span}) as events_previous,
 						(select count(*) from deliveries where state = 'dead_letter') as dead_letters,
 						(select count(*) from outbox where completed_at is null) as open_work,
+						(select count(*) from outbox where completed_at is null and available_at <= now() - interval '1 minute') as overdue_work,
 						(select coalesce(extract(epoch from now() - min(available_at)) * 1000, 0) from outbox
 							where completed_at is null and available_at <= now()) as oldest_due_ms,
-						(select count(*) from destination_limits where breaker_state <> 'closed') as open_breakers`),
+						(select count(*) from destination_limits where breaker_state <> 'closed') as open_breakers,
+						(select max(received_at) from events) as last_event_at`),
 			)
 			const sources = rows<{ provider: string; n: unknown }>(
 				await db.execute(
@@ -160,41 +192,53 @@ export const makeDashboardQueries = (db: Db): DashboardQueries => ({
 			)
 			const events = rows<{ state: string; n: unknown }>(
 				await db.execute(
-					sql`select routing_state as state, count(*) as n from events where received_at > now() - interval '24 hours' group by 1 order by 1`,
+					sql`select routing_state as state, count(*) as n from events where received_at > now() - ${span} group by 1 order by 1`,
 				),
 			)
 			const deliveries = rows<{ state: string; n: unknown }>(
-				await db.execute(
-					sql`select state, count(*) as n from deliveries where created_at > now() - interval '24 hours' group by 1 order by 1`,
-				),
+				await db.execute(sql`select state, count(*) as n from deliveries where created_at > now() - ${span} group by 1 order by 1`),
 			)
-			const hourly = rows<{ hour: unknown; events: unknown; delivered: unknown; failed: unknown }>(
+			const [oldest] = rows<{ at: unknown; app: string }>(
 				await db.execute(sql`
-					with hours as (select generate_series(date_trunc('hour', now()) - interval '23 hours', date_trunc('hour', now()), interval '1 hour') as hour)
-					select h.hour,
-						(select count(*) from events e where e.received_at >= h.hour and e.received_at < h.hour + interval '1 hour') as events,
-						(select count(*) from delivery_attempts a where a.finished_at >= h.hour and a.finished_at < h.hour + interval '1 hour' and a.outcome = 'delivered') as delivered,
-						(select count(*) from delivery_attempts a where a.finished_at >= h.hour and a.finished_at < h.hour + interval '1 hour' and a.outcome in ('retryable', 'dead_letter', 'uncertain')) as failed
-					from hours h order by h.hour`),
+					select d.created_at as at, a.slug as app from deliveries d join applications a on a.id = d.app_id
+					where d.state = 'dead_letter' order by d.created_at limit 1`),
+			)
+			const breakers = rows<{ host: string; state: string; open_until: unknown; failures: unknown }>(
+				await db.execute(sql`
+					select d.approved_host as host, l.breaker_state as state, l.open_until, l.consecutive_failures as failures
+					from destination_limits l join destinations d on d.id = l.destination_id
+					where l.breaker_state <> 'closed' order by d.approved_host limit 20`),
+			)
+			const series = rows<{ at: unknown; events: unknown; delivered: unknown; failed: unknown }>(
+				await db.execute(sql`
+					with b as (select generate_series(date_trunc(${unit}, now()) - ${buckets} * ${step}, date_trunc(${unit}, now()), ${step}) as at)
+					select b.at,
+						(select count(*) from events e where e.received_at >= b.at and e.received_at < b.at + ${step}) as events,
+						(select count(*) from delivery_attempts a where a.finished_at >= b.at and a.finished_at < b.at + ${step} and a.outcome = 'delivered') as delivered,
+						(select count(*) from delivery_attempts a where a.finished_at >= b.at and a.finished_at < b.at + ${step} and a.outcome in ('retryable', 'dead_letter', 'uncertain')) as failed
+					from b order by b.at`),
 			)
 			return {
 				generatedAt: new Date().toISOString(),
+				windowHours,
+				bucket,
 				organizations: count(totals?.organizations),
 				applications: count(totals?.applications),
+				deliveringApplications: count(totals?.delivering_applications),
 				sources: sources.map((r) => ({ provider: r.provider, count: count(r.n) })),
 				activeSubscriptions: count(totals?.active_subscriptions),
-				events24h: events.map((r) => ({ state: r.state, count: count(r.n) })),
-				deliveries24h: deliveries.map((r) => ({ state: r.state, count: count(r.n) })),
+				events: events.map((r) => ({ state: r.state, count: count(r.n) })),
+				eventsPrevious: count(totals?.events_previous),
+				deliveries: deliveries.map((r) => ({ state: r.state, count: count(r.n) })),
 				deadLetters: count(totals?.dead_letters),
+				oldestDeadLetter: oldest ? { at: iso(oldest.at)!, app: oldest.app } : null,
 				openWork: count(totals?.open_work),
+				overdueWork: count(totals?.overdue_work),
 				oldestDueAgeMs: Math.round(count(totals?.oldest_due_ms)),
 				openBreakers: count(totals?.open_breakers),
-				hourly: hourly.map((r) => ({
-					hour: iso(r.hour)!,
-					events: count(r.events),
-					delivered: count(r.delivered),
-					failed: count(r.failed),
-				})),
+				breakers: breakers.map((r) => ({ host: r.host, state: r.state, openUntil: iso(r.open_until), failures: count(r.failures) })),
+				lastEventAt: iso(totals?.last_event_at),
+				series: series.map((r) => ({ at: iso(r.at)!, events: count(r.events), delivered: count(r.delivered), failed: count(r.failed) })),
 			}
 		}),
 
