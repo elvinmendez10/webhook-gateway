@@ -1,0 +1,13 @@
+# Never upload local secrets, state or build output to Vercel.
+.env
+.env.*
+!.env.example
+.local/
+.claude/
+.turbo/
+node_modules/
+**/node_modules/
+coverage/
+dist/
+apps/worker/test/.tls/
+*.log

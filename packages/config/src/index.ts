@@ -23,6 +23,12 @@ export interface GatewayConfigShape {
 	/** Absent only for roles that do not need the queue (api, migrate). */
 	readonly redisUrl: Redacted.Redacted<string> | undefined
 	readonly queuePrefix: string
+	/** PEM of a private CA for DATABASE_URL (e.g. Supabase). Absent: the system trust store. */
+	readonly databaseCaCert: string | undefined
+	/** Connections per pool. Keep it small behind a pooler with a fixed budget (e.g. Supabase Free). */
+	readonly databasePoolMax: number
+	/** "filesystem": large payloads on local disk. "postgres": in payload_blobs (no shared disk, e.g. Vercel). */
+	readonly payloadStore: "filesystem" | "postgres"
 	readonly payloadDirectory: string
 	readonly secretStore: { readonly kind: "env" } | { readonly kind: "file"; readonly path: string }
 	readonly limits: { readonly resendMaxBodyBytes: number; readonly elevenlabsMaxBodyBytes: number }
@@ -157,6 +163,12 @@ const validate = (
 		problem("QUEUE_PREFIX", `must end with "${QUEUE_SUFFIX[runtimeEnv]}" for NODE_ENV=${runtimeEnv}`)
 
 	const payloadDirectory = read("PAYLOAD_DIRECTORY") ?? ".local/payloads"
+	const payloadStore = read("PAYLOAD_STORE") ?? "filesystem"
+	if (payloadStore !== "filesystem" && payloadStore !== "postgres") problem("PAYLOAD_STORE", "must be filesystem or postgres")
+	// Hosting dashboards often store multi-line values with literal "\n"; accept both forms.
+	const databaseCaCert = read("DATABASE_CA_CERT")?.replaceAll("\\n", "\n")
+	if (databaseCaCert !== undefined && !/^-----BEGIN CERTIFICATE-----\n[\s\S]+-----END CERTIFICATE-----$/.test(databaseCaCert))
+		problem("DATABASE_CA_CERT", "must be a PEM certificate")
 
 	const secretStoreKind = read("SECRET_STORE") ?? "env"
 	let secretStore: GatewayConfigShape["secretStore"] = { kind: "env" }
@@ -183,6 +195,9 @@ const validate = (
 		databaseUrl: Redacted.make(database?.toString() ?? ""),
 		redisUrl: redis ? Redacted.make(redis.toString()) : undefined,
 		queuePrefix,
+		databaseCaCert,
+		databasePoolMax: int("DATABASE_POOL_MAX", role === "worker" ? 20 : 10, 1, 100),
+		payloadStore: payloadStore === "postgres" ? "postgres" : "filesystem",
 		payloadDirectory,
 		secretStore,
 		limits: {

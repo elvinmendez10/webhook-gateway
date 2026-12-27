@@ -107,6 +107,27 @@ describe("invalid configuration", () => {
 	})
 })
 
+describe("hosting without a shared disk (Vercel + Supabase)", () => {
+	const pem = "-----BEGIN CERTIFICATE-----\nMIIBszCCAVmgAwIBAgIUc2FtcGxl\n-----END CERTIFICATE-----"
+	test("defaults: filesystem payloads, system trust, role-sized pools", async () => {
+		const worker = await load(dev)
+		const api = await load(dev, "api")
+		if (!Exit.isSuccess(worker) || !Exit.isSuccess(api)) throw new Error("expected success")
+		expect(worker.value).toMatchObject({ payloadStore: "filesystem", databaseCaCert: undefined, databasePoolMax: 20 })
+		expect(api.value.databasePoolMax).toBe(10)
+	})
+	test("postgres payload store, a PEM CA (escaped newlines accepted) and a small pool", async () => {
+		const exit = await load({ ...prod, PAYLOAD_STORE: "postgres", DATABASE_CA_CERT: pem.replaceAll("\n", "\\n"), DATABASE_POOL_MAX: "3" })
+		if (!Exit.isSuccess(exit)) throw new Error(JSON.stringify(exit.cause))
+		expect(exit.value).toMatchObject({ payloadStore: "postgres", databaseCaCert: pem, databasePoolMax: 3 })
+	})
+	test("invalid values are rejected by key", async () => {
+		expect(await issuesOf({ ...dev, PAYLOAD_STORE: "s3" })).toContain("PAYLOAD_STORE")
+		expect(await issuesOf({ ...dev, DATABASE_CA_CERT: "not a certificate" })).toContain("DATABASE_CA_CERT")
+		expect(await issuesOf({ ...dev, DATABASE_POOL_MAX: "0" })).toContain("DATABASE_POOL_MAX")
+	})
+})
+
 test(".env.example contains no real secret and passes validation shape", async () => {
 	const text = await Bun.file(`${import.meta.dir}/../../../.env.example`).text()
 	const env = Object.fromEntries(

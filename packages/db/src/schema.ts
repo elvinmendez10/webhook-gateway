@@ -665,3 +665,18 @@ export const auditLog = pgTable(
 	},
 	(t) => [index("audit_log_org_time_idx").on(t.orgId, t.createdAt)],
 )
+
+/**
+ * Large encrypted payloads when the deployment has no shared disk (PAYLOAD_STORE=postgres, e.g. Vercel, where the
+ * API function and the worker daemon run on different machines). Same ciphertext envelope and opaque refs as the
+ * file store; rows are written before the event commits and orphaned rows are swept after a grace period.
+ */
+export const payloadBlobs = pgTable(
+	"payload_blobs",
+	{
+		ref: text("ref").primaryKey(),
+		ciphertext: bytea("ciphertext").notNull(),
+		createdAt: createdAt(),
+	},
+	(t) => [check("payload_blobs_ref_check", sql`${t.ref} ~ '^[0-9a-f]{40}$'`), index("payload_blobs_created_idx").on(t.createdAt)],
+)

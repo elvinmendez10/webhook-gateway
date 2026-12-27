@@ -1,0 +1,22 @@
+{
+	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"framework": "bun",
+	"bunVersion": "1.4.x",
+	"regions": ["iad1"],
+	"daemons": {
+		"worker": {
+			"root": "./",
+			"entrypoint": "Dockerfile",
+			"command": ["sh", "-c", "export DATABASE_URL=\"$WORKER_DATABASE_URL\" DATABASE_POOL_MAX=8; exec bun apps/worker/src/main.ts"],
+			"instances": {
+				"iad1": 1
+			},
+			"resources": {
+				"requests": {
+					"memory": "1Gi"
+				}
+			},
+			"terminationGracePeriodSeconds": 90
+		}
+	}
+}
