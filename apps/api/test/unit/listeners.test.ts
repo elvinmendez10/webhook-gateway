@@ -53,6 +53,16 @@ const rpcStatus = (headers: Record<string, string> = {}) =>
 	})
 
 describe("public listener", () => {
+	test("the bare domain shows a status page without internal details; other GETs stay 404", async () => {
+		const root = await publicApp().request("/")
+		expect(root.status).toBe(200)
+		expect(root.headers.get("content-type")).toContain("text/html")
+		const html = await root.text()
+		expect(html).toContain("Webhook Gateway is running")
+		expect(html).not.toMatch(/src_|database|redis|production|token/i)
+		expect((await publicApp().request("/anything")).status).toBe(404)
+	})
+
 	test("/rpc does not exist on the public listener", async () => {
 		expect((await publicApp().request("/rpc/system/status", { method: "POST", body: "{}" })).status).toBe(404)
 		expect(

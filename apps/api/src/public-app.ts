@@ -9,6 +9,14 @@ import { accessLog } from "./logging.ts"
 import { requestIdMiddleware } from "./request-id.ts"
 import type { ApiEnv, PublicAppDeps } from "./types.ts"
 
+const ROOT_PAGE = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Webhook Gateway</title>
+<style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;background:#fff;color:#0b0b0b}
+@media (prefers-color-scheme:dark){body{background:#141414;color:#f2f2f2}}main{padding:24px;text-align:center}
+h1{font-size:22px;margin:0 0 8px}p{margin:0;opacity:.7}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2fb344;margin-right:8px}</style></head>
+<body><main><h1><span class="dot"></span>Webhook Gateway is running</h1><p>This address only receives signed provider webhooks.</p></main></body></html>`
+
 const json = (status: number, body: Record<string, unknown>) =>
 	new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
 
@@ -17,6 +25,9 @@ export const makePublicApp = (deps: PublicAppDeps) => {
 
 	app.use("*", requestIdMiddleware())
 	app.use("*", accessLog("public", deps.log))
+
+	// A person opening the bare domain sees that the service is up, not an error. No internal details.
+	app.get("/", () => new Response(ROOT_PAGE, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }))
 
 	app.get("/health/live", () => json(200, { status: "ok" }))
 
