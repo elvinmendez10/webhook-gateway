@@ -40,6 +40,7 @@
 		"gw:sandbox:check": "bun apps/api/scripts/check-sandbox.ts",
 		"gw:bootstrap": "bun run packages/db/scripts/bootstrap.ts",
 		"gw:app-key": "bun run packages/db/scripts/app-key.ts",
+		"gw:replay": "bun run packages/db/scripts/replay.ts",
 		"gw:dashboard": "bun --env-file=.env apps/dashboard/src/server.ts"
 	},
 	"devDependencies": {

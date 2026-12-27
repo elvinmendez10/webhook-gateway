@@ -12,3 +12,9 @@ export const orpc = createTanstackQueryUtils(client)
 
 /** Every view refreshes on its own so state changes show up without reloading. */
 export const REFRESH_MS = 10_000
+
+export type Project = Awaited<ReturnType<typeof client.dashboard.projects>>[number]
+export type Source = Awaited<ReturnType<typeof client.dashboard.sources>>[number]
+export type EventRow = Awaited<ReturnType<typeof client.dashboard.events>>[number]
+export type DeliveryRow = Awaited<ReturnType<typeof client.dashboard.deliveries>>[number]
+export type AuditRow = Awaited<ReturnType<typeof client.dashboard.audit>>[number]

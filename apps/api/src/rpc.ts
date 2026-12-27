@@ -7,7 +7,7 @@
  */
 import { ORPCError, os } from "@orpc/server"
 import { Effect } from "effect"
-import type { ConnectProjectInput, ConnectResult, DashboardQueries } from "@webhook-gateway/db"
+import { type ConnectProjectInput, type ConnectResult, type DashboardQueries, OVERVIEW_WINDOWS } from "@webhook-gateway/db"
 
 export interface RpcContext {
 	readonly environment: string
@@ -67,7 +67,13 @@ export const router = {
 		})),
 	},
 	dashboard: {
-		overview: base.handler(({ context }) => run(context, (q) => q.overview())),
+		overview: base.handler(({ context, input }) => {
+			const raw = record(input).windowHours
+			const windowHours = OVERVIEW_WINDOWS.find((w) => w === raw)
+			if (raw !== undefined && raw !== null && windowHours === undefined)
+				throw new ORPCError("BAD_REQUEST", { message: "invalid windowHours" })
+			return run(context, (q) => q.overview(windowHours ? { windowHours } : {}))
+		}),
 		projects: base.handler(({ context }) => run(context, (q) => q.projects())),
 		sources: base.handler(({ context }) => run(context, (q) => q.sources())),
 		events: base.handler(({ context, input }) => {
