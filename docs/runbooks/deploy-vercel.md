@@ -83,4 +83,4 @@ Put each new `SECRET_*` value (provider signing secret, subscription secret) in 
 - **Logs:** `vercel logs --scope ai-robotix --since 1h`. Function lines carry `"listener":"public"`; daemon lines come from the worker.
 - **Restart the worker:** redeploy, or scale it with `vercel daemons` (beta).
 - **Rollback:** `vercel rollback --scope ai-robotix`. The daemon follows the production deployment. Migrations are forward-only, so roll back code only while the schema is compatible.
-- **Dashboard:** run it locally against production with the management token from `.local/vercel-production.env`. A dedicated read-only management role is still a follow-up.
+- **Dashboard:** `infra/vercel/prod-dashboard.sh` opens http://127.0.0.1:3202 with production data. It starts a loopback-only management API as the database owner plus the dashboard, using the secrets in `.local/vercel-production.env` and never the development `.env`. Nothing is exposed publicly. A dedicated read-only management role is still a follow-up.
