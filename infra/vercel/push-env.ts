@@ -71,8 +71,11 @@ const add = async (name: string, value: string, sensitive: boolean) => {
 		console.error(`${name}: failed (${error.slice(0, 160)})`)
 		process.exit(1)
 	}
-	console.log(`${name}: set${sensitive ? " (sensitive)" : ""}`)
+	process.stdout.write(`${name}: set${sensitive ? " (sensitive)" : ""}\n`)
 }
 
+// One CLI call at a time: parallel `vercel env add` calls race on the project and fail.
+/* oxlint-disable no-await-in-loop */
 for (const [name, value] of Object.entries(plain)) await add(name, value, false)
 for (const [name, value] of Object.entries(secret)) await add(name, value, true)
+/* oxlint-enable no-await-in-loop */
